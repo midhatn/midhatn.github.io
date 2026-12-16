@@ -21,7 +21,7 @@ The 3D portfolio of **Midhat Nashar** — four interactive worlds, six deep-dive
 
 ## What is this?
 
-A hand-built, no-template 3D portfolio for **Midhat Nashar** — computer engineering master's student at Umm Al-Qura University and electronics engineer. The design thesis is **Bare Metal**: the visitor starts at a glowing silicon core, then descends through the layers of the stack — quantum devices, NPUs and phone chips, hand-written assembly, formal proofs, and the interfaces that put it in people's hands.
+A hand-built, no-template 3D portfolio for **Midhat Nashar** — computer engineering master's student at Umm Al-Qura University and former electronics engineer on command-and-control systems. The design thesis is **Bare Metal**: the visitor starts at a glowing silicon core, then descends through the layers of the stack — quantum devices, NPUs and phone chips, hand-written assembly, formal proofs, and the interfaces that put it in people's hands.
 
 - **Hero — The Core.** A bespoke WebGL silicon package with an iridescent die, etched heat spreader, gold pins, routed traces and wafer orbit rings. Click the chip (or “Seal the core”) to delid/reseal it. Built procedurally in Three.js with custom bloom, grain and chromatic grading.
 - **The Stack.** An interactive, CSS-3D exploded view of five translucent wafer layers. Drag to orbit; select a layer via the tabs or by clicking a plate. Each layer maps to real work.
@@ -108,8 +108,8 @@ This portfolio is deliberately careful with claims. All metrics are quoted from 
 - **Phoenix NPU PQC** is presented as *post-quantum cryptography on a laptop NPU with a public audit*, **not** “100% certified”. Its 857 test cases are labelled self-reported; its own forensic audit quarantines 2 of 42 milestones. The stale Zenodo DOI and “851/851 certified” frontend badges are not used.
 - **Harmony** throughput (151.9 tok/s warm prefill, solo NPU) and **Supercharged Shortest Paths** (7.998 ms, 4.33×, Ryzen 9 7940HS) are listed as self-measured. The RTX 4070 comparison is explicitly against its **C-HD** kernel; a tuned GPU Δ-stepping still wins raw latency at 100K.
 - **Erdős #415** is described as a Lean 4 formalization of all three questions, building on Erdős (1936), Pollack–Pomerance–Trevino (2013) and Chojecki (2026) — not as a new proof of the theorem.
-- The archive notes that **184 repositories are forks** kept as a reading list; only the 23 original repos are presented as built from scratch.
-- Employment as “electronics engineer working on command-and-control systems” comes from a third-party public index (RocketReach/LinkedIn snippet) because LinkedIn is auth-walled. **Confirm or remove that line in `src/components/Editorial.tsx` before publishing if you prefer.**
+- The archive notes that **184 repositories are forks** kept as a reading list. At the time of writing the account has **210 public repositories**, of which **26 are original** — the 23 project repositories reviewed here, plus this portfolio, the profile README, and `dsh-cua-linux` (a native Linux CUA provider).
+- Employment history is taken from the owner's **current LinkedIn profile** (verified directly on his logged-in session, 16 Dec 2026) and supersedes older third-party index records: **Electronics Engineer – C3 Systems at Advanced Electronics Support Services Co. (AESSCO)**, Jeddah, full-time, **Sep 2022 – Sep 2026**; earlier **TCAD R&D at TRYSL TECH**, Thuwal (2021–2022, including acting team lead). Current headline: *Electronics & Systems Engineer · Technical Project Delivery · RF, SDR & Mission-Critical Communications · PMP Candidate*. Client/military details and appreciation letters from LinkedIn are intentionally not republished; no employer contact details or work email are published. See `docs/RESEARCH.md`.
 - No email address is published on the site (none was public).
 
 ## Editing guide
@@ -134,7 +134,7 @@ This portfolio is deliberately careful with claims. All metrics are quoted from 
 
 Built after primary research — not from a blank page. The working dossiers lived in `research/` (kept local; not published) and are summarised in [docs/RESEARCH.md](docs/RESEARCH.md):
 
-- **Identity:** GitHub, X, Hugging Face, ORCID and UQU public profile; no fabricated bios or credentials.
+- **Identity:** GitHub, X, Hugging Face, ORCID, UQU public profile and the owner's logged-in LinkedIn profile; no fabricated bios or credentials.
 - **Projects:** all 23 original repositories reviewed; the six featured builds and eleven archive entries were fact-checked against READMEs, release notes and the Phoenix forensic audit.
 - **Inspiration:** 30+ current 3D/creative portfolio and Awwwards references, synthesised into the **Bare Metal** concept (die-shot hero, exploded stack, specimen exhibits, paper interlude, machine HUD/shell). No visual or code template was copied.
 

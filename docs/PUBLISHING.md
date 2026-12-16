@@ -53,22 +53,21 @@ Then set **Settings → Pages → Source: GitHub Actions** and push again or run
 
 ## Putting the portfolio on the GitHub profile itself
 
-GitHub shows a profile README from the special repository **`midhatn/midhatn`** (same name as your username, public, with a `README.md` at the root).
+This is already live: **`midhatn/midhatn`** contains `profile-readme/README.md` + `banner.png`, so https://github.com/midhatn opens with the **Bare Metal** banner, a link to the portfolio, current builds and selected work.
 
-1. Create `midhatn/midhatn` on GitHub.
-2. Copy the contents of `profile-readme/` (its `README.md` and `banner.png`) into that repo.
-3. Commit. The profile now opens with the **Bare Metal** banner, a link to the live portfolio, current builds and selected work.
+To update it after editing `profile-readme/`:
 
 ```bash
-# optional, from this folder
-cp -r profile-readme /tmp/midhatn-profile
-cd /tmp/midhatn-profile && git init -b main && git add . && git commit -m "Add profile README"
-gh repo create midhatn/midhatn --public --source=. --push
+git clone https://github.com/midhatn/midhatn.git /tmp/midhatn-profile
+cp profile-readme/README.md profile-readme/banner.png /tmp/midhatn-profile/
+cd /tmp/midhatn-profile && git add . && git commit -m "Update profile README" && git push
 ```
+
+If you ever need to recreate it: create a public repo named exactly **`midhatn/midhatn`**, copy the two files in, and push to `main`.
 
 ## Before you publish — 2-minute checklist
 
-- [ ] Confirm the **employment line** in `src/components/Editorial.tsx` (About → “electronics engineer working on command-and-control systems” comes from a third-party public index; edit or remove if you prefer).
+- [x] Employment history verified on the owner's logged-in LinkedIn profile (16 Dec 2026) and updated: M.Sc. at UQU (since Aug 2026); Electronics Engineer – C3 Systems at AESSCO, Jeddah (Sep 2022 – Sep 2026); earlier TCAD R&D at TRYSL TECH (2021–22). Client/military details and appreciation letters are intentionally not republished; no employer contact details or work email are published.
 - [ ] Confirm the site URL in `src/data/site.ts` / `index.html` matches your final GitHub Pages URL.
 - [ ] Skim the metrics and caveats in `docs/RESEARCH.md`; edit project copy in `src/data/projects.ts` if anything has changed since December 2026.
 - [ ] `npm run build` passes; open `dist/` locally with `npm run preview`.

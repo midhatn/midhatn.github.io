@@ -7,19 +7,20 @@ import avatar from '../assets/avatar.jpg';
 
 const timeline = [
   { year: '2018', title: 'First commit', text: 'GitHub account created. The habit of building in public starts here.' },
-  { year: '2019', title: 'Learning the web', text: 'First browser games and React experiments at General Assembly — GA-2048, Boring, Speech2Speech, Cafex.' },
-  { year: '2022', title: 'Into the real world', text: 'Electronics engineer working on command-and-control systems alongside self-taught systems work.' },
+  { year: '2019', title: 'Learning the web', text: 'General Assembly Software Engineering Immersive (Misk/GA) and Draper University Hero Training — plus GA-2048, Boring, Speech2Speech and Cafex.' },
+  { year: '2021–22', title: 'Fab & field', text: 'TCAD R&D at TRYSL TECH in Thuwal — semiconductor process development, acting team lead — and mentoring an ISEF 2022 winner on software-defined radio.' },
+  { year: '2022–26', title: 'C3 systems', text: 'Electronics engineer at Advanced Electronics Support Services Co. (AESSCO) in Jeddah, working on command-and-control systems for four years, until September 2026.' },
   { year: '2026', title: 'The bare-metal run', text: 'M.Sc. at Umm Al-Qura University. Phoenix on AMD NPUs, SDR/DSP, a Lean 4 formalization of Erdős #415, Quantum Metal Palace, voltasm, Harmony.' },
 ];
 
 const now = [
   { label: 'Studying', value: 'M.Sc. Computer Engineering', sub: 'Umm Al-Qura University, Makkah · since Aug 2026' },
-  { label: 'Engineering', value: 'Electronics Engineer', sub: 'Command & control systems · since 2022' },
+  { label: 'Experience', value: 'Electronics & Systems Engineer', sub: 'AESSCO — C3 systems (2022–2026) · TRYSL TECH — TCAD R&D (2021–2022)' },
   { label: 'Building', value: 'Harmony + the bare-metal LLM stack', sub: '55.48B parameters on a phone NPU; pure-assembly inference on V100s' },
   { label: 'Open to', value: 'Research & hard systems problems', sub: 'Collaborations, gnarly performance work, and good arguments' },
 ];
 
-const interests = ['Quantum computing', 'Computational physics', 'Nanofabrication', 'XAI', 'Deep learning', 'Telecom', 'Electronics', 'Software engineering'];
+const interests = ['Quantum computing', 'Computational physics', 'Nanofabrication', 'RF & SDR', 'Mission-critical comms', 'XAI', 'Deep learning', 'Electronics', 'Software engineering', 'Technical project delivery'];
 
 export default function Editorial() {
   const [filter, setFilter] = useState<'All' | ArchiveCategory>('All');
@@ -59,8 +60,8 @@ export default function Editorial() {
               <div className="paper__headside">
                 <p>Side quests, foundations and earlier lives. The projects that didn&apos;t fit into six chapters — but still taught me how to build.</p>
                 <div className="paper__stats">
-                  <span><strong>23</strong> built from scratch</span>
-                  <span><strong>207</strong> public repos</span>
+                  <span><strong>26</strong> built from scratch</span>
+                  <span><strong>210</strong> public repos</span>
                   <span><strong>184</strong> forks explored</span>
                 </div>
               </div>
@@ -158,7 +159,8 @@ export default function Editorial() {
             </div>
             <div className="about__right">
               <div className="about__bio" data-reveal>
-                <p className="about__lead">I&apos;m a computer engineering master&apos;s student at Umm Al-Qura University in Makkah — and an electronics engineer working on command-and-control systems alongside my studies.</p>
+                <p className="about__lead">I&apos;m a computer engineering master&apos;s student at Umm Al-Qura University in Makkah — and, until September 2026, an electronics engineer working on command-and-control (C3) systems at Advanced Electronics Support Services Co. (AESSCO) in Jeddah.</p>
+                <p>Before that, I was in semiconductor R&amp;D at TRYSL TECH in Thuwal — TCAD process development and an acting team lead — and mentored an ISEF 2022 winner on software-defined radio. That hardware background is why my AI work starts at the silicon.</p>
                 <p>My work sits where hardware, cryptography and AI meet. Lately that has meant writing Hexagon and Volta assembly for on-device LLM inference, mapping post-quantum cryptography onto AMD&apos;s XDNA NPUs, formalizing Erdős #415 in Lean 4, and building the tooling that lets quantum chip designers simulate what they fabricate.</p>
                 <p>I work in public. Almost everything I ship is open source, with benchmarks, test logs and — when a result doesn&apos;t hold up — an audit left in the repo. The deeper I go, the more there is to build.</p>
               </div>
@@ -193,7 +195,7 @@ export default function Editorial() {
                   <div className="interests__tags">
                     {interests.map((t) => <span key={t}>{t}</span>)}
                   </div>
-                  <p className="about__note">Sourced from the bio I have kept since 2011: telecom, quantum computing, computational physics, electronics, nanofabrication, software engineering, XAI, deep learning.</p>
+                  <p className="about__note">From the bio I have kept since 2011: telecom, quantum computing, computational physics, electronics, nanofabrication, software engineering, XAI, deep learning. Today I would add RF &amp; SDR, mission-critical communications and technical project delivery.</p>
                   <div className="about__quote">
                     <p>&ldquo;The interesting work is always one layer deeper than the job description.&rdquo;</p>
                     <span>— a working principle</span>

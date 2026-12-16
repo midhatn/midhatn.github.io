@@ -4,17 +4,18 @@
 
 ## 1. Identity — who the site is about
 
-Primary sources used: the GitHub profile and API (`https://github.com/midhatn`), X / Twitter (`https://x.com/MidhatNashar`), Hugging Face (`https://huggingface.co/MidhatN`), ORCID (`0000-0003-0847-1598`), the UQU public profile, Zenodo/OpenAlex, and public search indexes. Verified facts only; anything uncertain was either left out or phrased conservatively. No public email was found, so none is shown.
+Primary sources used: the GitHub profile and API (`https://github.com/midhatn`), X / Twitter (`https://x.com/MidhatNashar`), Hugging Face (`https://huggingface.co/MidhatN`), ORCID (`0000-0003-0847-1598`), the UQU public profile, **LinkedIn (read directly on the owner's logged-in profile, 16 Dec 2026)**, Zenodo/OpenAlex, and public search indexes. Verified facts only; anything uncertain was either left out or phrased conservatively. No public email was found, so none is shown.
 
-- **Who:** Midhat Nashar — computer engineering master's student at Umm Al-Qura University (Makkah, started Aug 2026); electronics engineer working on command-and-control systems (from a third-party public index; confirm before publishing if you prefer).
-- **GitHub:** midhatn — 207 public repositories (23 original, 184 forks kept as a reading list), 6 pinned repositories.
+- **Who:** Midhat Nashar — computer engineering master's student at Umm Al-Qura University (Makkah, started Aug 2026); based in Jeddah, Saudi Arabia. LinkedIn headline: *Electronics & Systems Engineer · Technical Project Delivery · RF, SDR & Mission-Critical Communications · PMP Candidate*.
+- **Experience (verified directly on the owner's logged-in LinkedIn profile, 16 Dec 2026):** **Electronics Engineer – C3 Systems**, Advanced Electronics Support Services Co. (AESSCO), Jeddah — full-time, **Sep 2022 – Sep 2026** (4 yrs 1 mo, on-site). Earlier at **TRYSL TECH**, Thuwal — Electronics Engineer II (Acting TCAD Team Lead), Apr–Aug 2022; Electronics Engineer III (R&D), Nov 2021–Apr 2022; R&D Engineer (Trainee), Jun–Nov 2021. Also Assistant Mentor at Mawhiba (2021–22), a Data Analyst Nanodegree (Udacity, 2020), General Assembly Software Engineering Immersive (2019), Draper University Hero Training (2019) and Misk Foundation Associate Fellow (2018–20). Client/military details and appreciation letters from LinkedIn are intentionally not republished; no employer contact details or work email are published.
+- **GitHub:** midhatn — 210 public repositories at the time of writing (26 original, 184 forks kept as a reading list), 6 pinned repositories. The three original repos added after the initial research pass are this portfolio, the profile README and `dsh-cua-linux`.
 - **X:** https://x.com/MidhatNashar — joined 2011; bio tags: telecom, quantum computing, computational physics, electronics, nanofabrication, software engineering, XAI, deep learning.
 - **Hugging Face:** three model releases (Qwen4-35B-A3B-HexagonV81, Qwen3.8-27B-V100-FP6-Diamond, Diamond-v3).
 - **Portrait:** the illustrated avatar used on GitHub and X; no real photograph was public.
 
 ## 2. Project fact-check
 
-All 23 original repositories were reviewed. The six featured builds and eleven archive entries were checked against their READMEs, release notes, test records and — for Phoenix — its own forensic audit. Guardrails applied on the site:
+All 23 original project repositories at the time of research were reviewed (plus this portfolio, the profile README and `dsh-cua-linux`, which now bring the original public count to 26). The six featured builds and eleven archive entries were checked against their READMEs, release notes, test records and — for Phoenix — its own forensic audit. Guardrails applied on the site:
 
 | Project | What the site says | What it deliberately avoids |
 | --- | --- | --- |

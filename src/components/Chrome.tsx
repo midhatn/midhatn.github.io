@@ -220,7 +220,7 @@ export function Terminal({ open, onClose, onNavigate, onProject }: { open: boole
         break;
       case 'whoami':
         add('I am ' + site.name + ' — a computer engineer building AI from the silicon up.', 'accent');
-        add('M.Sc. Computer Engineering @ Umm Al-Qura University. Electronics engineer, command & control systems.');
+        add('M.Sc. Computer Engineering @ Umm Al-Qura University. Former electronics engineer on C3 systems @ AESSCO (2022–2026); previously TCAD R&D @ TRYSL TECH.');
         add('Currently: hand-assembled LLM inference engines, NPU runtimes, post-quantum crypto and Lean 4 proofs.');
         break;
       case 'ls':
@@ -248,7 +248,7 @@ export function Terminal({ open, onClose, onNavigate, onProject }: { open: boole
         break;
       case 'now':
         add('STUDYING     M.Sc. Computer Engineering, Umm Al-Qura University (since Aug 2026)');
-        add('ENGINEERING  Electronics engineer, command & control systems');
+        add('PREVIOUSLY   Electronics engineer, C3 systems @ AESSCO (2022–2026)');
         add('BUILDING     Harmony: 55.48B params on a phone NPU; the bare-metal LLM stack');
         add('OPEN TO      Research collaborations, hard systems problems, good arguments');
         break;

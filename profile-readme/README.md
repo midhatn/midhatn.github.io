@@ -6,9 +6,11 @@
 
 ### Intelligence, from the silicon up.
 
-**Computer Engineering M.Sc. student @ Umm Al-Qura University** &nbsp;·&nbsp; **Electronics engineer** &nbsp;·&nbsp; **Saudi Arabia**
+**Computer Engineering M.Sc. student @ Umm Al-Qura University** &nbsp;·&nbsp; **Formerly Electronics Engineer, C3 Systems @ AESSCO** &nbsp;·&nbsp; **Jeddah, Saudi Arabia**
 
 I build AI systems from the bare metal up — hand-assembled inference engines, on-device NPU runtimes, post-quantum cryptography, quantum-hardware tooling and machine-checked proofs.
+
+Before returning to full-time study, I spent four years as an electronics engineer on command-and-control (C3) systems at AESSCO in Jeddah, after a first chapter in semiconductor TCAD R&D at TRYSL TECH in Thuwal.
 
 [![Portfolio](https://img.shields.io/badge/PORTFOLIO-midhatn.github.io-7fe9ff?style=for-the-badge&labelColor=05080b)](https://midhatn.github.io)
 [![GitHub](https://img.shields.io/badge/GitHub-midhatn-f4c77b?style=for-the-badge&labelColor=05080b&logo=github)](https://github.com/midhatn)

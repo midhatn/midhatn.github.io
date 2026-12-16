@@ -215,7 +215,7 @@ export default function App() {
                 <span className="hero__line"><span>Metal</span></span>
                 <span className="hero__line hero__line--serif"><span className="serif">intelligence</span></span>
               </h1>
-              <p className="hero__lede">I&apos;m {site.shortName} — a computer engineering master&apos;s student at Umm Al-Qura University and an electronics engineer. I build AI from the silicon up: hand-assembled inference engines, on-device NPU runtimes, post-quantum crypto and machine-checked proofs.</p>
+              <p className="hero__lede">I&apos;m {site.shortName} — a computer engineering master&apos;s student at Umm Al-Qura University. For four years I worked on command-and-control systems as an electronics engineer; now I build AI from the silicon up: hand-assembled inference engines, on-device NPU runtimes, post-quantum crypto and machine-checked proofs.</p>
               <div className="hero__actions">
                 <a href="#work" className="btn btn--primary"><span>Explore the work</span><span className="btn__arrow btn__arrow--down"><Icon name="down" size={15} /></span></a>
                 <button className="btn btn--ghost" onClick={() => setTerminalOpen(true)}><Icon name="terminal" size={15} /><span>Open the shell</span></button>
