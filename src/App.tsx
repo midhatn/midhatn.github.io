@@ -1,0 +1,268 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Lenis from 'lenis';
+import { site } from './data/site';
+import { heroStats } from './data/projects';
+import { createCoreScene } from './three/CoreScene';
+import type { CoreSceneHandle } from './three/CoreScene';
+import { Icon, MobileMenu, Nav, Preloader, Terminal, Ticker, useClock } from './components/Chrome';
+import StackSection from './components/StackSection';
+import Editorial from './components/Editorial';
+import Finale from './components/Finale';
+import Work from './components/Work';
+
+type Win = Window & {
+  __lenis?: Lenis;
+  __scrollToY?: (y: number, opts?: { immediate?: boolean }) => void;
+  __openTerminal?: () => void;
+};
+
+export default function App() {
+  const [booted, setBooted] = useState(false);
+  const [terminalOpen, setTerminalOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [lidOpen, setLidOpen] = useState(true);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const coreRef = useRef<CoreSceneHandle | null>(null);
+  const time = useClock();
+  const reducedRef = useRef(false);
+
+  const scrollToY = useCallback((y: number, opts?: { immediate?: boolean }) => {
+    const w = window as Win;
+    if (w.__lenis) w.__lenis.scrollTo(y, { duration: 1.15, immediate: opts?.immediate });
+    else window.scrollTo({ top: y, behavior: opts?.immediate ? 'auto' : 'smooth' });
+  }, []);
+
+  // Lenis + anchor routing + globals
+  useEffect(() => {
+    reducedRef.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const w = window as Win;
+    const reduced = reducedRef.current;
+    let lenis: Lenis | null = null;
+    let raf = 0;
+    if (!reduced) {
+      lenis = new Lenis({ lerp: 0.09, wheelMultiplier: 0.95, touchMultiplier: 1.5, smoothWheel: true });
+      w.__lenis = lenis;
+      const loop = (t: number) => { lenis?.raf(t); raf = requestAnimationFrame(loop); };
+      raf = requestAnimationFrame(loop);
+    }
+    w.__scrollToY = (y, opts) => {
+      if (w.__lenis) w.__lenis.scrollTo(y, { duration: 1.15, immediate: opts?.immediate });
+      else window.scrollTo({ top: y, behavior: opts?.immediate || reduced ? 'auto' : 'smooth' });
+    };
+    w.__openTerminal = () => setTerminalOpen(true);
+
+    const onClick = (e: MouseEvent) => {
+      const t = e.target as HTMLElement | null;
+      const a = t?.closest<HTMLAnchorElement>('a[href^="#"]');
+      if (!a) return;
+      const href = a.getAttribute('href');
+      if (!href || href === '#') return;
+      if (href.startsWith('#project-')) return; // Work.tsx owns these
+      e.preventDefault();
+      setMenuOpen(false);
+      setTerminalOpen(false);
+      if (href === '#top') { w.__scrollToY?.(0); return; }
+      const el = document.querySelector<HTMLElement>(href);
+      if (el) w.__scrollToY?.(Math.max(0, el.getBoundingClientRect().top + window.scrollY - 14));
+    };
+    document.addEventListener('click', onClick);
+    return () => {
+      document.removeEventListener('click', onClick);
+      cancelAnimationFrame(raf);
+      lenis?.destroy();
+      delete w.__lenis;
+      delete w.__scrollToY;
+      delete w.__openTerminal;
+    };
+  }, []);
+
+  // initial hash: non-project anchors scroll directly; project deep links fall back to the Work anchor
+  useEffect(() => {
+    if (!booted || !location.hash) return;
+    const hash = location.hash;
+    const id = window.setTimeout(() => {
+      if (hash.startsWith('#project-')) {
+        if (window.scrollY < 60) {
+          const a = document.querySelector<HTMLAnchorElement>('a[href="' + hash + '"]');
+          a?.click();
+        }
+        return;
+      }
+      if (hash === '#top') { scrollToY(0, { immediate: true }); return; }
+      const el = document.querySelector<HTMLElement>(hash);
+      if (el) scrollToY(Math.max(0, el.getBoundingClientRect().top + window.scrollY - 14), { immediate: true });
+    }, 1100);
+    return () => window.clearTimeout(id);
+  }, [booted, scrollToY]);
+
+  // hero WebGL
+  useEffect(() => {
+    if (!booted) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const handle = createCoreScene(canvas);
+    coreRef.current = handle;
+    if (!handle) canvas.closest('.hero__canvas')?.classList.add('is-fallback');
+    return () => { handle?.dispose(); coreRef.current = null; };
+  }, [booted]);
+
+  // lock scroll for overlays/preload
+  useEffect(() => {
+    const locked = !booted || terminalOpen || menuOpen;
+    document.body.classList.toggle('is-locked', locked);
+    const lenis = (window as Win).__lenis;
+    if (lenis) { if (locked) lenis.stop(); else lenis.start(); }
+    return () => { document.body.classList.remove('is-locked'); };
+  }, [booted, terminalOpen, menuOpen]);
+
+  // keyboard: ⌘K / ~ terminal, Esc closes
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setTerminalOpen((v) => { if (!v) setMenuOpen(false); return !v; });
+        return;
+      }
+      if (e.key === 'Escape') { setTerminalOpen(false); setMenuOpen(false); return; }
+      if ((e.key === '~' || e.key === '`') && !terminalOpen) {
+        const t = e.target as HTMLElement | null;
+        if (t && t.closest('input, textarea, [contenteditable="true"]')) return;
+        e.preventDefault(); setTerminalOpen(true); setMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [terminalOpen]);
+
+  // reveal-on-scroll for stack section (Editorial and Work own their observers)
+  useEffect(() => {
+    if (!booted) return;
+    const els = Array.from(document.querySelectorAll<HTMLElement>('.stack [data-reveal]:not(.is-in)'));
+    if (!els.length) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced || !('IntersectionObserver' in window)) { els.forEach((el) => el.classList.add('is-in')); return; }
+    const io = new IntersectionObserver((entries) => {
+      for (const en of entries) if (en.isIntersecting) { en.target.classList.add('is-in'); io.unobserve(en.target); }
+    }, { rootMargin: '25% 0px 25% 0px', threshold: 0.01 });
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [booted]);
+
+  // custom cursor
+  useEffect(() => {
+    if (reducedRef.current || window.matchMedia('(pointer: coarse)').matches) return;
+    const dot = document.querySelector<HTMLElement>('.cursor-dot');
+    const ring = document.querySelector<HTMLElement>('.cursor-ring');
+    if (!dot || !ring) return;
+    let mx = window.innerWidth / 2, my = window.innerHeight / 2, rx = mx, ry = my, raf = 0;
+    const move = (e: PointerEvent) => {
+      mx = e.clientX; my = e.clientY;
+      const t = e.target as HTMLElement | null;
+      const hot = !!t?.closest('a, button, [data-cursor], input, [role="tab"]');
+      document.documentElement.classList.toggle('cursor-hot', hot);
+    };
+    const loop = () => {
+      rx += (mx - rx) * 0.16; ry += (my - ry) * 0.16;
+      dot.style.transform = 'translate3d(' + mx + 'px,' + my + 'px,0)';
+      ring.style.transform = 'translate3d(' + rx + 'px,' + ry + 'px,0)';
+      raf = requestAnimationFrame(loop);
+    };
+    window.addEventListener('pointermove', move, { passive: true });
+    raf = requestAnimationFrame(loop);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('pointermove', move);
+      document.documentElement.classList.remove('cursor-hot');
+    };
+  }, [booted]);
+
+  const onProject = useCallback((id: string) => {
+    setTerminalOpen(false);
+    window.setTimeout(() => {
+      const a = document.querySelector<HTMLAnchorElement>('a[href="#project-' + id + '"]');
+      a?.click();
+    }, 180);
+  }, []);
+
+  const toggleLid = () => {
+    const next = coreRef.current?.toggleLid() ?? !lidOpen;
+    setLidOpen(next);
+  };
+
+  return (
+    <div className={'site' + (booted ? ' is-booted' : '')}>
+      <a className="skip-link" href="#work">Skip to selected work</a>
+      <Preloader onDone={() => setBooted(true)} />
+      <div className="grain" aria-hidden="true" />
+      <div className="cursor-dot" aria-hidden="true" />
+      <div className="cursor-ring" aria-hidden="true" />
+
+      <Nav onTerminal={() => setTerminalOpen(true)} onMenu={() => setMenuOpen((v) => !v)} menuOpen={menuOpen} time={time} />
+      <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} onTerminal={() => setTerminalOpen(true)} time={time} />
+
+      <main>
+        <section id="top" className="hero" aria-labelledby="hero-title">
+          <div className="hero__canvas" aria-hidden="true">
+            <canvas ref={canvasRef} />
+            <div className="hero__fallback" />
+          </div>
+          <div className="hero__vignette" aria-hidden="true" />
+          <div className="hero__inner container">
+            <div className="hero__copy">
+              <p className="eyebrow hero__eyebrow">{site.name} — {site.role} · KSA</p>
+              <h1 id="hero-title" className="hero__title" aria-label={'Bare Metal intelligence — ' + site.name}>
+                <span className="hero__line"><span>Bare</span></span>
+                <span className="hero__line"><span>Metal</span></span>
+                <span className="hero__line hero__line--serif"><span className="serif">intelligence</span></span>
+              </h1>
+              <p className="hero__lede">I&apos;m {site.shortName} — a computer engineering master&apos;s student at Umm Al-Qura University and an electronics engineer. I build AI from the silicon up: hand-assembled inference engines, on-device NPU runtimes, post-quantum crypto and machine-checked proofs.</p>
+              <div className="hero__actions">
+                <a href="#work" className="btn btn--primary"><span>Explore the work</span><span className="btn__arrow btn__arrow--down"><Icon name="down" size={15} /></span></a>
+                <button className="btn btn--ghost" onClick={() => setTerminalOpen(true)}><Icon name="terminal" size={15} /><span>Open the shell</span></button>
+              </div>
+            </div>
+            <aside className="hero__hud" aria-label="The core specimen">
+              <div className="hero__fig"><span>FIG. 01</span><i />THE CORE</div>
+              <div className="hero__spec">
+                <span>MN—26 / SILICON</span>
+                <span>55.48B PARAMS</span>
+                <span>8× HVX · 8 MiB VTCM</span>
+                <span>HAND-ASSEMBLED</span>
+              </div>
+              <div className="hero__delid-wrap">
+                <span className="hero__delid-line" aria-hidden="true" />
+                <button className="hero__delid" onClick={toggleLid} aria-pressed={!lidOpen}>
+                  <span className="hero__delid-dot" aria-hidden="true" />
+                  <span>{lidOpen ? 'Seal the core' : 'Delid the core'}</span>
+                  <span className="hero__delid-key">or click the chip</span>
+                </button>
+              </div>
+              <div className="hero__badge" aria-hidden="true">
+                <svg viewBox="0 0 120 120"><defs><path id="heroRing" d="M60,60 m-46,0 a46,46 0 1,1 92,0 a46,46 0 1,1 -92,0" /></defs><text><textPath href="#heroRing">FROM SILICON TO SIGNAL · BARE METAL · </textPath></text></svg>
+                <span><Icon name="down" size={15} /></span>
+              </div>
+            </aside>
+          </div>
+          <div className="hero__stats container">
+            {heroStats.map((s, i) => (
+              <div className="hero__stat" key={s.label}>
+                <span className="hero__stat-value">{s.value}<small>+</small></span>
+                <span className="hero__stat-label">{s.label}</span>
+                <span className="hero__stat-no">0{i + 1}</span>
+              </div>
+            ))}
+            <div className="hero__scroll"><span>SCROLL TO DESCEND</span><i /></div>
+          </div>
+        </section>
+
+        <Ticker />
+        <StackSection />
+        <Work />
+        <Editorial />
+        <Finale />
+      </main>
+
+      <Terminal open={terminalOpen} onClose={() => setTerminalOpen(false)} onNavigate={(hash) => { setTerminalOpen(false); (window as Win).__scrollToY?.(hash === '#top' ? 0 : Math.max(0, (document.querySelector(hash)?.getBoundingClientRect().top ?? 0) + window.scrollY - 14)); }} onProject={onProject} />
+    </div>
+  );
+}

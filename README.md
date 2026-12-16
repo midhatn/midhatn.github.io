@@ -1,0 +1,143 @@
+<div align="center">
+
+# BARE METAL
+
+### Intelligence, from the silicon up.
+
+The 3D portfolio of **Midhat Nashar** — four interactive worlds, six deep-dive project exhibits, and an editorial archive, all built from scratch.
+
+[![Live site](https://img.shields.io/badge/LIVE-midhatn.github.io-7fe9ff?style=for-the-badge&labelColor=05080b)](https://midhatn.github.io)
+[![Three.js](https://img.shields.io/badge/Three.js-r187-f4c77b?style=for-the-badge&labelColor=05080b)](https://threejs.org/)
+[![React](https://img.shields.io/badge/React-19-7fe9ff?style=for-the-badge&labelColor=05080b)](https://react.dev/)
+[![License](https://img.shields.io/badge/License-MIT-f4c77b?style=for-the-badge&labelColor=05080b)](LICENSE)
+
+**[Explore the live site →](https://midhatn.github.io)** &nbsp;·&nbsp; [GitHub](https://github.com/midhatn) &nbsp;·&nbsp; [X](https://x.com/MidhatNashar) &nbsp;·&nbsp; [LinkedIn](https://www.linkedin.com/in/midhatnashar/)
+
+<img src="docs/screenshots/hero.png" alt="Bare Metal — hero section with a 3D delidded silicon chip" width="100%" />
+
+</div>
+
+---
+
+## What is this?
+
+A hand-built, no-template 3D portfolio for **Midhat Nashar** — computer engineering master's student at Umm Al-Qura University and electronics engineer. The design thesis is **Bare Metal**: the visitor starts at a glowing silicon core, then descends through the layers of the stack — quantum devices, NPUs and phone chips, hand-written assembly, formal proofs, and the interfaces that put it in people's hands.
+
+- **Hero — The Core.** A bespoke WebGL silicon package with an iridescent die, etched heat spreader, gold pins, routed traces and wafer orbit rings. Click the chip (or “Seal the core”) to delid/reseal it. Built procedurally in Three.js with custom bloom, grain and chromatic grading.
+- **The Stack.** An interactive, CSS-3D exploded view of five translucent wafer layers. Drag to orbit; select a layer via the tabs or by clicking a plate. Each layer maps to real work.
+- **Selected Work.** A scroll-driven stage with six bespoke WebGL exhibits — Harmony (honeycomb NPU field + phone), voltasm (twin V100 slabs + NVLink bridge), Phoenix (4×5 NPU tile lattice + audit shield), Quantum Metal Palace (golden resonator meander + eigenmode palace), Erdős #415 (Möbius proof ribbon + QED crystal), Supercharged Shortest Paths (3D graph + shortest-path pulse). Full copy, self-measured metrics, tags and links stay in accessible DOM panels with a numbered rail and deep links (`#project-harmony`, `#project-voltasm`, …).
+- **The Archive + The Human.** An ivory editorial interlude: filterable index of secondary repositories with hover previews, then bio, now-list, timeline, research interests and portrait.
+- **Signal.** Contact finale with every social link. No public email — LinkedIn and X DMs are the routes.
+- **Bare-metal shell.** Press `⌘K` / `Ctrl+K` or click **Shell** (also `~`) for a working terminal: `whoami`, `ls`, `open harmony`, `goto contact`, `stack`, `now`, `contact`, `sudo`, `date`, `clear`, `exit`, with command history and quick chips.
+- **Craft details.** Custom cursor, film grain, preloader, Lenis smooth scroll, scroll progress, live Riyadh clock, scroll reveals, responsive down to 390px, `prefers-reduced-motion` support, WebGL fallbacks, semantic landmarks/ARIA, keyboard-operable tabs/terminal/menu.
+
+## Screenshots
+
+| Hero | Stack |
+| --- | --- |
+| ![Hero](docs/screenshots/hero.png) | ![Stack](docs/screenshots/stack.png) |
+| **Selected Work** | **Archive** |
+| ![Work](docs/screenshots/work.png) | ![Archive](docs/screenshots/archive.png) |
+| **About** | **Contact** |
+| ![About](docs/screenshots/about.png) | ![Contact](docs/screenshots/contact.png) |
+
+<div align="center">
+<img src="docs/screenshots/mobile-hero.png" alt="Mobile hero" width="32%" />
+<img src="docs/screenshots/mobile-work.png" alt="Mobile project exhibit" width="32%" />
+<img src="docs/screenshots/mobile-about.png" alt="Mobile about" width="32%" />
+</div>
+
+### The six specimens
+
+| 01 · Harmony | 02 · voltasm | 03 · Phoenix |
+| --- | --- | --- |
+| ![Harmony](docs/screenshots/work-harmony.png) | ![voltasm](docs/screenshots/work-voltasm.png) | ![Phoenix](docs/screenshots/work-phoenix.png) |
+| **04 · Quantum Metal Palace** | **05 · Erdős #415** | **06 · Supercharged Shortest Paths** |
+| ![Quantum Metal Palace](docs/screenshots/work-quantum.png) | ![Erdős #415](docs/screenshots/work-erdos.png) | ![Shortest Paths](docs/screenshots/work-paths.png) |
+
+*Each exhibit is a live procedural WebGL scene — no videos, no stock footage. The copy, self-measured metrics, tags and links are accessible DOM over the canvas.*
+
+## Stack
+
+| Layer | Choice |
+| --- | --- |
+| Framework | React 19 + TypeScript + Vite 8 |
+| 3D | Three.js r187, procedural geometry + canvas textures, custom GLSL grade pass, `UnrealBloomPass` |
+| Motion | Lenis smooth scroll, IntersectionObserver reveals, CSS/WAAPI transitions, rAF-driven scroll choreography |
+| Styling | Hand-written CSS Modules + design tokens; no UI kit, no Tailwind, no page builder |
+| Fonts | Archivo Variable (expanded display), Instrument Serif (italic accents), JetBrains Mono (labels) — self-hosted via Fontsource |
+| Assets | All artwork is procedural or original; illustrated portrait from the owner's public profile. No stock photos, no third-party templates. |
+
+## Run it locally
+
+Requires **Node 20+** (built on Node 26) and npm.
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # typecheck + production build → dist/
+npm run preview    # preview the production build
+```
+
+## Publish to GitHub Pages
+
+The site is a **user site**: the repository must be named **`midhatn.github.io`** so it is served at **https://midhatn.github.io/**.
+
+### Option A — one command (after authenticating `gh`)
+
+```bash
+gh auth login          # one-time
+./scripts/publish.sh   # creates midhatn.github.io, pushes main, enables GitHub Pages, prints the URL
+```
+
+The included workflow (`.github/workflows/deploy.yml`) builds and deploys on every push to `main` using the official `actions/deploy-pages` pipeline. If the script cannot enable Pages automatically, open **Settings → Pages → Build and deployment → Source: GitHub Actions** once. Full walkthrough, custom-domain notes and profile-README instructions: **[docs/PUBLISHING.md](docs/PUBLISHING.md)**.
+
+### Option B — manual
+
+```bash
+git remote add origin https://github.com/midhatn/midhatn.github.io.git
+git push -u origin main
+```
+
+Then in the repo: **Settings → Pages → Source: GitHub Actions**. The next push (or “Run workflow” on the Deploy workflow) publishes https://midhatn.github.io/. Custom domain: add it under Settings → Pages and create `public/CNAME` before building; update `site.url` and the absolute URLs in `index.html`.
+
+## Content accuracy & guardrails
+
+This portfolio is deliberately careful with claims. All metrics are quoted from the public READMEs and are **author-measured / self-reported**; they were not independently reproduced. The Work intro says so on the page. Specifically:
+
+- **Phoenix NPU PQC** is presented as *post-quantum cryptography on a laptop NPU with a public audit*, **not** “100% certified”. Its 857 test cases are labelled self-reported; its own forensic audit quarantines 2 of 42 milestones. The stale Zenodo DOI and “851/851 certified” frontend badges are not used.
+- **Harmony** throughput (151.9 tok/s warm prefill, solo NPU) and **Supercharged Shortest Paths** (7.998 ms, 4.33×, Ryzen 9 7940HS) are listed as self-measured. The RTX 4070 comparison is explicitly against its **C-HD** kernel; a tuned GPU Δ-stepping still wins raw latency at 100K.
+- **Erdős #415** is described as a Lean 4 formalization of all three questions, building on Erdős (1936), Pollack–Pomerance–Trevino (2013) and Chojecki (2026) — not as a new proof of the theorem.
+- The archive notes that **184 repositories are forks** kept as a reading list; only the 23 original repos are presented as built from scratch.
+- Employment as “electronics engineer working on command-and-control systems” comes from a third-party public index (RocketReach/LinkedIn snippet) because LinkedIn is auth-walled. **Confirm or remove that line in `src/components/Editorial.tsx` before publishing if you prefer.**
+- No email address is published on the site (none was public).
+
+## Editing guide
+
+| What | Where |
+| --- | --- |
+| Name, role, location, social links, metadata | `src/data/site.ts` + `index.html` |
+| Featured six projects (copy, metrics, links, accents) | `src/data/projects.ts` |
+| Stack layers | `stackLayers` in `src/data/projects.ts` |
+| Archive entries & filters | `src/data/archive.ts` |
+| About bio, Now cards, timeline, interests | `src/components/Editorial.tsx` |
+| Hero WebGL chip | `src/three/CoreScene.ts` |
+| Six project exhibits | `src/three/exhibits/*.ts`, composed by `src/three/WorkScene.ts` |
+| Work scroll stage panels | `src/components/Work.tsx` + `Work.module.css` |
+| Nav, terminal, preloader | `src/components/Chrome.tsx` |
+| Contact + footer | `src/components/Finale.tsx` |
+| Design tokens | `src/styles/tokens.css`; page styles in `src/styles/site.css` |
+| OG share card | `scripts/og.mjs` → `public/og-image.png` |
+| Profile banner + touch icon | `scripts/generate-assets.mjs` → `profile-readme/banner.png`, `public/apple-touch-icon.png` |
+
+## Research provenance
+
+Built after primary research — not from a blank page. The working dossiers lived in `research/` (kept local; not published) and are summarised in [docs/RESEARCH.md](docs/RESEARCH.md):
+
+- **Identity:** GitHub, X, Hugging Face, ORCID and UQU public profile; no fabricated bios or credentials.
+- **Projects:** all 23 original repositories reviewed; the six featured builds and eleven archive entries were fact-checked against READMEs, release notes and the Phoenix forensic audit.
+- **Inspiration:** 30+ current 3D/creative portfolio and Awwwards references, synthesised into the **Bare Metal** concept (die-shot hero, exploded stack, specimen exhibits, paper interlude, machine HUD/shell). No visual or code template was copied.
+
+## License
+
+Site code and original artwork: **MIT** (see [LICENSE](LICENSE)). Project names, repository descriptions, metrics and the illustrated portrait belong to Midhat Nashar; project code and model weights remain under their respective repository licenses.
