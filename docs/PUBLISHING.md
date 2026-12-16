@@ -84,3 +84,22 @@ docs/                RESEARCH.md, PUBLISHING.md, screenshots/
 scripts/             publish.sh, og.mjs, generate-assets.mjs
 .github/workflows/   deploy.yml
 ```
+
+## Troubleshooting the first deploy
+
+On a brand-new `midhatn.github.io` repository, GitHub may briefly run a legacy branch build that
+publishes the raw repository root instead of the workflow's `dist/` artifact. The page
+then loads the title but the CSS/JS 404 (you can see `src="/src/main.tsx"` in the HTML).
+This is a Pages first-run race, not a build failure.
+
+**Fix:** re-run the workflow once, or run `./scripts/publish.sh` again:
+
+```bash
+gh workflow run deploy.yml --repo midhatn/midhatn.github.io
+gh run watch --repo midhatn/midhatn.github.io
+curl -s https://midhatn.github.io/ | grep assets   # should show ./assets/index-*.js
+```
+
+`scripts/publish.sh` now checks the live HTML after deploying and automatically re-dispatches
+if it sees the raw source entry. The site is healthy when the HTML references `./assets/`
+and `https://midhatn.github.io/og-image.png` returns 200.
