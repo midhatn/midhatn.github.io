@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { site } from '../data/site';
 import { useI18n, type Locale } from '../i18n';
+import { getQuality, getQualityConfig, getQualityPref, setQuality } from '../perf/quality';
+import type { QualityPref } from '../perf/quality';
 
 export function Icon({ name, size = 16 }: { name: 'arrow' | 'down' | 'up' | 'terminal' | 'close' | 'menu' | 'check' | 'globe' | 'chevron'; size?: number }) {
   const common = { width: size, height: size, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
@@ -84,17 +86,18 @@ function LanguageSwitcher() {
 
 export function Preloader({ onDone }: { onDone: () => void }) {
   const { ui } = useI18n();
-  const [progress, setProgress] = useState(0);
   const [leaving, setLeaving] = useState(false);
   const [gone, setGone] = useState(false);
   const finishRef = useRef(false);
   const doneRef = useRef(onDone);
   doneRef.current = onDone;
+  const barRef = useRef<HTMLSpanElement>(null);
+  const pctRef = useRef<HTMLSpanElement>(null);
+  const wordRef = useRef<HTMLSpanElement>(null);
 
   const finish = useCallback(() => {
     if (finishRef.current) return;
     finishRef.current = true;
-    setProgress(100);
     setLeaving(true);
     doneRef.current();
     window.setTimeout(() => setGone(true), 950);
@@ -104,18 +107,27 @@ export function Preloader({ onDone }: { onDone: () => void }) {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced) {
       finishRef.current = true;
-      setProgress(100);
       setLeaving(true);
       doneRef.current();
       const t = window.setTimeout(() => setGone(true), 120);
       return () => window.clearTimeout(t);
     }
+    // Ref-driven progress: zero React re-renders during the count-up (the old version re-rendered
+    // every frame while the main thread was also compiling shaders).
+    const q = getQualityConfig();
+    const duration = q.tier === 'low' ? 380 : q.tier === 'balanced' ? 620 : 820;
+    const words = ui.preloader.words;
+    const paint = (p: number) => {
+      if (barRef.current) barRef.current.style.transform = 'scaleX(' + p + ')';
+      if (pctRef.current) pctRef.current.textContent = String(Math.round(p * 100)).padStart(3, '0');
+      if (wordRef.current) wordRef.current.textContent = words[Math.min(words.length - 1, Math.floor(p * words.length))];
+    };
     const start = performance.now();
-    const duration = 1400;
     let raf = 0;
+    paint(0);
     const tick = (now: number) => {
       const p = Math.min(1, (now - start) / duration);
-      setProgress(Math.round(p * 100));
+      paint(p);
       if (p < 1) raf = requestAnimationFrame(tick);
       else finish();
     };
@@ -128,11 +140,9 @@ export function Preloader({ onDone }: { onDone: () => void }) {
       window.removeEventListener('keydown', skip);
       window.removeEventListener('pointerdown', skip);
     };
-  }, [finish]);
+  }, [finish, ui.preloader.words]);
 
   if (gone) return null;
-  const words = ui.preloader.words;
-  const word = words[Math.min(words.length - 1, Math.floor((progress / 100) * words.length))];
   return (
     <div className={'preloader' + (leaving ? ' is-leaving' : '')} role="status" aria-live="polite" aria-label={ui.preloader.aria}>
       <div className="preloader__grid" aria-hidden="true" />
@@ -145,11 +155,11 @@ export function Preloader({ onDone }: { onDone: () => void }) {
           <svg viewBox="0 0 48 48"><rect x="2" y="2" width="44" height="44" rx="10" fill="none" stroke="currentColor" strokeOpacity=".3" /><path d="M11 34V14l7 10 7-10v20" fill="none" stroke="currentColor" strokeWidth="3" /><path d="M29 34V14l9 20V14" fill="none" stroke="currentColor" strokeWidth="3" /><circle cx="40" cy="8" r="2.6" fill="#7fe9ff" /></svg>
         </div>
         <p className="preloader__title"><span className="brand-latin">{ui.preloader.brand}</span> <span className="serif">{ui.brand.accent}</span></p>
-        <div className="preloader__bar"><span style={{ transform: 'scaleX(' + progress / 100 + ')' }} /></div>
+        <div className="preloader__bar"><span ref={barRef} /></div>
       </div>
       <div className="preloader__bottom">
-        <span className="preloader__status"><i /> {word}</span>
-        <span className="preloader__pct">{String(progress).padStart(3, '0')} <em>/ 100</em></span>
+        <span className="preloader__status"><i /> <span ref={wordRef}>{ui.preloader.words[0]}</span></span>
+        <span className="preloader__pct"><span ref={pctRef}>000</span> <em>/ 100</em></span>
       </div>
       <span className="preloader__skip">{ui.preloader.skip}</span>
     </div>
@@ -340,6 +350,21 @@ export function Terminal({ open, onClose, onNavigate, onProject }: { open: boole
         add(t.sudo1, 'err');
         add(t.sudo2, 'muted');
         break;
+      case 'quality':
+      case 'perf': {
+        const wanted = arg.trim();
+        if (!wanted) {
+          add(fmt(t.qualityCurrent, { tier: getQuality(), pref: getQualityPref() }));
+          break;
+        }
+        if (wanted === 'auto' || wanted === 'high' || wanted === 'balanced' || wanted === 'low') {
+          const cfg = setQuality(wanted as QualityPref);
+          add(fmt(t.qualitySet, { tier: cfg.tier, pref: wanted }));
+        } else {
+          add(fmt(t.qualityBad, { arg: wanted }), 'err');
+        }
+        break;
+      }
       case 'exit':
       case 'quit':
         onClose(); return;

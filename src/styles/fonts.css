@@ -1,0 +1,8 @@
+/* Bare Metal — self-hosted WOFF2-only subsets (smaller than the Fontsource default bundles:
+   no woff fallbacks, no latin-ext/vietnamese/cyrillic/greek subsets). font-display: swap. */
+@font-face { font-family: 'Archivo Variable'; font-style: normal; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; src: url('../assets/fonts/archivo-latin-wdth-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Instrument Serif'; font-style: normal; font-weight: 400; font-display: swap; src: url('../assets/fonts/instrument-serif-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Instrument Serif'; font-style: italic; font-weight: 400; font-display: swap; src: url('../assets/fonts/instrument-serif-latin-400-italic.woff2') format('woff2'); }
+@font-face { font-family: 'JetBrains Mono Variable'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('../assets/fonts/jetbrains-mono-latin-wght-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Alexandria Variable'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('../assets/fonts/alexandria-arabic-wght-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Aref Ruqaa'; font-style: normal; font-weight: 700; font-display: swap; src: url('../assets/fonts/aref-ruqaa-arabic-700-normal.woff2') format('woff2'); }

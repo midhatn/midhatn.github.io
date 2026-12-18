@@ -5,6 +5,8 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { getQualityConfig } from '../perf/quality';
+import type { QualityTier } from '../perf/quality';
 
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export const clamp = (v: number, min = 0, max = 1) => Math.min(max, Math.max(min, v));
@@ -76,12 +78,42 @@ export function makeGlow(color: string, size: number, opacity = 0.6): THREE.Mesh
 }
 
 /** Studio-style environment map, generated procedurally (no HDR download). */
-export function createEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
+export function createEnvironment(renderer: THREE.WebGLRenderer, tier: QualityTier = 'high'): THREE.Texture {
   const pmrem = new THREE.PMREMGenerator(renderer);
-  pmrem.compileEquirectangularShader();
-  const envScene = new RoomEnvironment();
-  const target = pmrem.fromScene(envScene, 0.04);
-  envScene.dispose?.();
+  if (tier === 'high') {
+    pmrem.compileEquirectangularShader();
+    const envScene = new RoomEnvironment();
+    const target = pmrem.fromScene(envScene, 0.04);
+    envScene.dispose?.();
+    pmrem.dispose();
+    return target.texture;
+  }
+  // Cheap studio gradient (256×128 canvas → PMREM) for balanced/low tiers: keeps metal and
+  // glass readable without rendering the RoomEnvironment scene.
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 128;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = '#070c12';
+  ctx.fillRect(0, 0, 256, 128);
+  let g = ctx.createRadialGradient(190, 28, 0, 190, 28, 120);
+  g.addColorStop(0, 'rgba(255,236,205,0.95)');
+  g.addColorStop(0.45, 'rgba(244,199,123,0.35)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 128);
+  g = ctx.createRadialGradient(42, 72, 0, 42, 72, 96);
+  g.addColorStop(0, 'rgba(127,233,255,0.7)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 128);
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  ctx.fillRect(70, 38, 116, 9);
+  const tex = new THREE.CanvasTexture(c);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const target = pmrem.fromEquirectangular(tex);
+  tex.dispose();
   pmrem.dispose();
   return target.texture;
 }
@@ -133,9 +165,10 @@ export function makeRing(radius: number, tube: number, color: string, opacity = 
 /** A tiny soft particle cloud; returns points + update for slow drift. */
 export function makeDust(count: number, spread: number, color: string, seed = 7, size = 0.035): THREE.Points {
   const rand = mulberry32(seed);
-  const pos = new Float32Array(count * 3);
-  const seeds = new Float32Array(count);
-  for (let i = 0; i < count; i++) {
+  const n = Math.max(8, Math.round(count * getQualityConfig().particleScale));
+  const pos = new Float32Array(n * 3);
+  const seeds = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
     pos[i * 3] = (rand() - 0.5) * spread;
     pos[i * 3 + 1] = (rand() - 0.5) * spread * 0.65;
     pos[i * 3 + 2] = (rand() - 0.5) * spread * 0.7;
@@ -249,13 +282,13 @@ export function createPostFX(
   renderer: THREE.WebGLRenderer,
   scene: THREE.Scene,
   camera: THREE.Camera,
-  opts: { bloom?: number; radius?: number; threshold?: number; grain?: number; vignette?: number; aberration?: number } = {}
+  opts: { bloom?: number; radius?: number; threshold?: number; grain?: number; vignette?: number; aberration?: number; samples?: number } = {}
 ): PostFX {
   const size = renderer.getSize(new THREE.Vector2());
   const dpr = renderer.getPixelRatio();
   const target = new THREE.WebGLRenderTarget(Math.max(1, Math.floor(size.x * dpr)), Math.max(1, Math.floor(size.y * dpr)), {
     type: THREE.HalfFloatType,
-    samples: 4,
+    samples: opts.samples ?? 4,
   });
   const composer = new EffectComposer(renderer, target);
   composer.addPass(new RenderPass(scene, camera));

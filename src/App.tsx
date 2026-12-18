@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Lenis from 'lenis';
+import type Lenis from 'lenis';
 import { site } from './data/site';
 import { useI18n } from './i18n';
-import { createCoreScene } from './three/CoreScene';
 import type { CoreSceneHandle } from './three/CoreScene';
+import { getQualityConfig } from './perf/quality';
 import { Icon, MobileMenu, Nav, Preloader, Terminal, Ticker, useClock } from './components/Chrome';
 import StackSection from './components/StackSection';
 import Editorial from './components/Editorial';
@@ -33,18 +33,29 @@ export default function App() {
     else window.scrollTo({ top: y, behavior: opts?.immediate ? 'auto' : 'smooth' });
   }, []);
 
-  // Lenis + anchor routing + globals
+  // Native scroll + lazy Lenis (only on high/balanced tiers): weak devices and reduced-motion
+  // users skip the extra rAF loop and scroll hijacking entirely.
   useEffect(() => {
     reducedRef.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const w = window as Win;
     const reduced = reducedRef.current;
+    const q = getQualityConfig();
     let lenis: Lenis | null = null;
     let raf = 0;
-    if (!reduced) {
-      lenis = new Lenis({ lerp: 0.09, wheelMultiplier: 0.95, touchMultiplier: 1.5, smoothWheel: true });
-      w.__lenis = lenis;
-      const loop = (t: number) => { lenis?.raf(t); raf = requestAnimationFrame(loop); };
-      raf = requestAnimationFrame(loop);
+    let disposed = false;
+    if (!reduced && q.lenis) {
+      import('lenis')
+        .then(({ default: LenisCtor }) => {
+          if (disposed) return;
+          lenis = new LenisCtor({ lerp: 0.09, wheelMultiplier: 0.95, touchMultiplier: 1.5, smoothWheel: true });
+          w.__lenis = lenis;
+          if (document.body.classList.contains('is-locked')) lenis.stop();
+          const loop = (t: number) => { lenis?.raf(t); raf = requestAnimationFrame(loop); };
+          raf = requestAnimationFrame(loop);
+        })
+        .catch(() => {
+          /* native scrolling stays active */
+        });
     }
     w.__scrollToY = (y, opts) => {
       if (w.__lenis) w.__lenis.scrollTo(y, { duration: 1.15, immediate: opts?.immediate });
@@ -68,6 +79,7 @@ export default function App() {
     };
     document.addEventListener('click', onClick);
     return () => {
+      disposed = true;
       document.removeEventListener('click', onClick);
       cancelAnimationFrame(raf);
       lenis?.destroy();
@@ -96,15 +108,25 @@ export default function App() {
     return () => window.clearTimeout(id);
   }, [booted, scrollToY]);
 
-  // hero WebGL
+  // hero WebGL — lazily imported after boot so Three.js never blocks first paint or interactivity
   useEffect(() => {
     if (!booted) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const handle = createCoreScene(canvas);
-    coreRef.current = handle;
-    if (!handle) canvas.closest('.hero__canvas')?.classList.add('is-fallback');
-    return () => { handle?.dispose(); coreRef.current = null; };
+    let cancelled = false;
+    let handle: CoreSceneHandle | null = null;
+    import('./three/CoreScene')
+      .then((mod) => {
+        if (cancelled) return;
+        handle = mod.createCoreScene(canvas);
+        coreRef.current = handle;
+        if (!handle) canvas.closest('.hero__canvas')?.classList.add('is-fallback');
+      })
+      .catch((err) => {
+        console.warn('[hero] WebGL chunk failed to load - using the gradient fallback.', err);
+        canvas.closest('.hero__canvas')?.classList.add('is-fallback');
+      });
+    return () => { cancelled = true; handle?.dispose(); coreRef.current = null; };
   }, [booted]);
 
   // lock scroll for overlays/preload
@@ -149,28 +171,43 @@ export default function App() {
     return () => io.disconnect();
   }, [booted]);
 
-  // custom cursor
+  // custom cursor — only on capable pointers, and the rAF loop sleeps while the pointer rests
   useEffect(() => {
-    if (reducedRef.current || window.matchMedia('(pointer: coarse)').matches) return;
+    if (reducedRef.current || window.matchMedia('(pointer: coarse)').matches || !getQualityConfig().cursor) return;
     const dot = document.querySelector<HTMLElement>('.cursor-dot');
     const ring = document.querySelector<HTMLElement>('.cursor-ring');
     if (!dot || !ring) return;
     let mx = window.innerWidth / 2, my = window.innerHeight / 2, rx = mx, ry = my, raf = 0;
+    let idleTimer = 0;
+    const draw = () => {
+      dot.style.transform = 'translate3d(' + mx + 'px,' + my + 'px,0)';
+      ring.style.transform = 'translate3d(' + rx + 'px,' + ry + 'px,0)';
+    };
+    const loop = () => {
+      rx += (mx - rx) * 0.16; ry += (my - ry) * 0.16;
+      draw();
+      raf = requestAnimationFrame(loop);
+      if (Math.abs(mx - rx) + Math.abs(my - ry) < 0.15) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+        rx = mx; ry = my; draw();
+      }
+    };
+    const wake = () => {
+      if (!raf) { raf = requestAnimationFrame(loop); }
+      window.clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(() => { if (raf) { cancelAnimationFrame(raf); raf = 0; rx = mx; ry = my; draw(); } }, 220);
+    };
     const move = (e: PointerEvent) => {
       mx = e.clientX; my = e.clientY;
       const t = e.target as HTMLElement | null;
       const hot = !!t?.closest('a, button, [data-cursor], input, [role="tab"]');
       document.documentElement.classList.toggle('cursor-hot', hot);
-    };
-    const loop = () => {
-      rx += (mx - rx) * 0.16; ry += (my - ry) * 0.16;
-      dot.style.transform = 'translate3d(' + mx + 'px,' + my + 'px,0)';
-      ring.style.transform = 'translate3d(' + rx + 'px,' + ry + 'px,0)';
-      raf = requestAnimationFrame(loop);
+      wake();
     };
     window.addEventListener('pointermove', move, { passive: true });
-    raf = requestAnimationFrame(loop);
     return () => {
+      window.clearTimeout(idleTimer);
       cancelAnimationFrame(raf);
       window.removeEventListener('pointermove', move);
       document.documentElement.classList.remove('cursor-hot');

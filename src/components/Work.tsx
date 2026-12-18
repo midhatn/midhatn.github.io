@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { useI18n } from '../i18n';
-import { WorkScene } from '../three/WorkScene';
+import type { WorkScene } from '../three/WorkScene';
 import styles from './Work.module.css';
 
 type ScrollWindow = Window & {
@@ -26,6 +26,7 @@ export default function Work() {
   const failedRef = useRef(false);
   const [view, setView] = useState({ active: 0, local: 0, progress: 0 });
   const [failed, setFailed] = useState(false);
+  const [near, setNear] = useState(false);
   const activeIndex = Math.max(0, Math.min(projects.length - 1, view.active));
   const activeProject = projects[activeIndex];
 
@@ -57,38 +58,74 @@ export default function Work() {
     return () => io.disconnect();
   }, []);
 
+  // Load the Work WebGL chunk + build the stage only when the section is approaching the viewport.
+  // On first visit this keeps two 3D engines (and six exhibits) off the critical path entirely.
+  useEffect(() => {
+    const wrapper = wrapperRef.current;
+    if (!wrapper) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setNear(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setNear(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: '70% 0px 70% 0px', threshold: 0.01 }
+    );
+    io.observe(wrapper);
+    return () => io.disconnect();
+  }, []);
+
   // mount the WebGL stage (fall back to a CSS specimen if WebGL cannot start)
   useEffect(() => {
+    if (!near) return;
     const canvas = canvasRef.current;
     const stage = stageRef.current;
     const wrapper = wrapperRef.current;
     if (!canvas || !stage || !wrapper) return;
+    let cancelled = false;
     let scene: WorkScene | null = null;
-    try {
-      scene = new WorkScene({
-        canvas,
-        wrapper,
-        stage,
-        onFail: () => {
-          if (failedRef.current) return;
+    import('../three/WorkScene')
+      .then((mod) => {
+        if (cancelled) return;
+        try {
+          scene = new mod.WorkScene({
+            canvas,
+            wrapper,
+            stage,
+            onFail: () => {
+              if (failedRef.current) return;
+              failedRef.current = true;
+              setFailed(true);
+            },
+          });
+          sceneRef.current = scene;
+          const v = viewRef.current;
+          scene.setView(v.active, v.local, v.progress);
+        } catch (err) {
+          console.warn('[Work] WebGL unavailable - using the static specimen fallback.', err);
           failedRef.current = true;
           setFailed(true);
-        },
+          if (canvas.dataset) canvas.dataset.webgl = 'failed';
+        }
+      })
+      .catch((err) => {
+        console.warn('[Work] WebGL chunk failed to load - using the static specimen fallback.', err);
+        failedRef.current = true;
+        setFailed(true);
+        if (canvas.dataset) canvas.dataset.webgl = 'failed';
       });
-      sceneRef.current = scene;
-      const v = viewRef.current;
-      scene.setView(v.active, v.local, v.progress);
-    } catch (err) {
-      console.warn('[Work] WebGL unavailable - using the static specimen fallback.', err);
-      failedRef.current = true;
-      setFailed(true);
-      if (canvas.dataset) canvas.dataset.webgl = 'failed';
-    }
     return () => {
+      cancelled = true;
       sceneRef.current?.dispose();
       sceneRef.current = null;
+      scene = null;
     };
-  }, []);
+  }, [near]);
 
   // scroll mapping, anchors, keyboard, rail jumps
   useEffect(() => {

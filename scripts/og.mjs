@@ -50,6 +50,6 @@ const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, dev
 await page.setContent(html, { waitUntil: 'load' });
 await page.evaluate(() => document.fonts.ready);
 await page.waitForTimeout(350);
-await page.screenshot({ path: 'public/og-image.png' });
+await page.screenshot({ path: 'public/og-image.jpg' });
 await browser.close();
 console.log('OG card generated for', NAME, SITE);

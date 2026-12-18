@@ -1530,3 +1530,45 @@
   :global(html[lang='ar']) .metricLabel { font-size: 8.5px; }
   :global(html[lang='ar']) .railNo { font-size: 9px; }
 }
+
+
+/* ============================================================
+   Phone landscape (short viewports): compact pinned copy so the
+   exhibit, title, hook, metrics and links all fit above the rail.
+   ============================================================ */
+@media (max-width: 900px) and (max-height: 520px) and (orientation: landscape) {
+  .panel { top: 28%; bottom: 58px; padding-top: 0; padding-bottom: 0; }
+  .head { margin-bottom: 4px; }
+  .bigIndex { font-size: 1.5rem; }
+  .title { font-size: 1.55rem; margin-bottom: 3px; line-height: 1; }
+  .titleAccent { font-size: 1.05em; }
+  .hook { font-size: 0.86rem; line-height: 1.35; margin-bottom: 4px; max-width: 44ch; text-wrap: pretty; }
+  .desc { display: none; }
+  .metrics { padding-top: 6px; margin-bottom: 2px; gap: 8px; }
+  .metric { gap: 2px; }
+  .metricValue { font-size: 0.94rem; }
+  .metricLabel { font-size: 6.8px; line-height: 1.35; letter-spacing: 0.04em; }
+  .tags { display: none; }
+  .links { gap: 0 14px; }
+  .link { min-height: 30px; padding: 4px 0; font-size: 8.6px; }
+  :global(html[lang='ar']) .panel .title { font-size: 1.5rem; margin-bottom: 2px; }
+  :global(html[lang='ar']) .hook { font-size: 0.85rem; line-height: 1.5; margin-bottom: 3px; max-width: 50ch; }
+  :global(html[lang='ar']) .metricValue { font-size: 0.95rem; }
+  :global(html[lang='ar']) .metricLabel { font-size: 6.8px; }
+}
+
+
+/* ============================================================
+   TV / large displays: wider copy column so metric values never
+   overflow their grid cells; labels scale with the TV root size.
+   ============================================================ */
+@media (min-width: 1800px) {
+  .panel { width: min(43vw, 44rem); }
+  .metrics { gap: clamp(12px, 1.3vw, 32px); }
+  .metricValue { font-size: clamp(1.25rem, 1.45vw, 1.9rem); }
+  .metricLabel { font-size: 0.6rem; }
+  .link { font-size: 0.64rem; }
+  .tag { font-size: 0.58rem; }
+  :global(html[lang='ar']) .metricLabel { font-size: 0.6rem; line-height: 1.55; }
+  :global(html[lang='ar']) .link { font-size: 0.64rem; }
+}

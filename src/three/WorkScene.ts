@@ -1,22 +1,21 @@
 import * as THREE from 'three';
 import { clamp, createEnvironment, createPostFX, damp, disposeTree, smoothstep } from './kit';
+import { getGovernor, getQualityConfig } from '../perf/quality';
+import type { QualityConfig } from '../perf/quality';
 import type { PostFX } from './kit';
 import { projects } from '../data/projects';
 import type { Exhibit, ExhibitFactory } from './exhibits/types';
-import { createHarmonyExhibit } from './exhibits/harmony';
-import { createVoltasmExhibit } from './exhibits/voltasm';
-import { createPhoenixExhibit } from './exhibits/phoenix';
-import { createQuantumExhibit } from './exhibits/quantum';
-import { createErdosExhibit } from './exhibits/erdos';
-import { createPathsExhibit } from './exhibits/paths';
 
-const FACTORIES: Record<string, ExhibitFactory> = {
-  harmony: createHarmonyExhibit,
-  voltasm: createVoltasmExhibit,
-  phoenix: createPhoenixExhibit,
-  quantum: createQuantumExhibit,
-  erdos: createErdosExhibit,
-  paths: createPathsExhibit,
+// Each specimen is its own lazy chunk: only the active exhibit (plus one neighbour, prefetched
+// during idle after activation on high/balanced tiers) is ever downloaded and built.
+type ExhibitLoader = () => Promise<ExhibitFactory>;
+const EXHIBIT_LOADERS: Record<string, ExhibitLoader> = {
+  harmony: () => import('./exhibits/harmony').then((m) => m.createHarmonyExhibit),
+  voltasm: () => import('./exhibits/voltasm').then((m) => m.createVoltasmExhibit),
+  phoenix: () => import('./exhibits/phoenix').then((m) => m.createPhoenixExhibit),
+  quantum: () => import('./exhibits/quantum').then((m) => m.createQuantumExhibit),
+  erdos: () => import('./exhibits/erdos').then((m) => m.createErdosExhibit),
+  paths: () => import('./exhibits/paths').then((m) => m.createPathsExhibit),
 };
 
 export interface WorkSceneOptions {
@@ -28,7 +27,8 @@ export interface WorkSceneOptions {
 
 interface ExhibitSlot {
   holder: THREE.Group;
-  exhibit: Exhibit;
+  exhibit: Exhibit | null;
+  loading?: boolean;
 }
 
 const TAN16 = Math.tan((16 * Math.PI) / 180);
@@ -60,8 +60,12 @@ export class WorkScene {
   private scene!: THREE.Scene;
   private camera!: THREE.PerspectiveCamera;
   private env!: THREE.Texture;
-  private postfx!: PostFX;
+  private postfx: PostFX | null = null;
   private lightRim!: THREE.PointLight;
+  private q: QualityConfig = getQualityConfig();
+  private usePost = false;
+  private lastRender = 0;
+  private prefetchTimer = 0;
 
   private slots: ExhibitSlot[] = [];
   private active = -1;
@@ -132,6 +136,7 @@ export class WorkScene {
     }
 
     this.reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.q = getQualityConfig();
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.0;
@@ -141,7 +146,7 @@ export class WorkScene {
     this.scene.background = new THREE.Color('#05080b');
     this.camera = new THREE.PerspectiveCamera(32, 1, 0.1, 80);
 
-    this.env = createEnvironment(this.renderer);
+    this.env = createEnvironment(this.renderer, this.q.tier);
     this.scene.environment = this.env;
     this.scene.environmentIntensity = 0.9;
 
@@ -154,38 +159,27 @@ export class WorkScene {
     this.lightRim.position.set(-2.9, 1.6, 3.8);
     this.scene.add(ambient, key, fill, this.lightRim);
 
-    // build all six specimens once
-    projects.forEach((p, i) => {
-      const factory = FACTORIES[p.exhibit];
-      let exhibit: Exhibit;
-      try {
-        exhibit = factory(p.accent);
-      } catch (err) {
-        console.error('[WorkScene] exhibit failed to build:', p.id, err);
-        exhibit = { root: new THREE.Group(), update: () => {} };
-      }
+    // placeholders only — exhibits are loaded + built on demand (see ensureExhibit)
+    projects.forEach(() => {
       const holder = new THREE.Group();
-      holder.add(exhibit.root);
       holder.visible = false;
       holder.position.y = -0.42;
       this.scene.add(holder);
-      this.slots.push({ holder, exhibit });
-      try {
-        exhibit.mount?.(this.scene);
-      } catch (err) {
-        console.warn('[WorkScene] exhibit mount failed:', p.id, err);
-      }
-      void i;
+      this.slots.push({ holder, exhibit: null, loading: false });
     });
 
-    this.postfx = createPostFX(this.renderer, this.scene, this.camera, {
-      bloom: 0.9,
-      radius: 0.55,
-      threshold: 0.55,
-      grain: 0.032,
-      vignette: 0.42,
-      aberration: 0.0014,
-    });
+    this.postfx = this.q.postfx
+      ? createPostFX(this.renderer, this.scene, this.camera, {
+          bloom: 0.9,
+          radius: 0.55,
+          threshold: 0.55,
+          grain: 0.032,
+          vignette: 0.42,
+          aberration: 0.0014,
+          samples: this.q.msaa,
+        })
+      : null;
+    this.usePost = this.q.postfx && !!this.postfx;
 
     this.computeLayout();
 
@@ -235,6 +229,52 @@ export class WorkScene {
     this.dirty = true;
   }
 
+  private async ensureExhibit(index: number) {
+    const slot = this.slots[index];
+    if (!slot || slot.exhibit || slot.loading || this.disposed) return;
+    const project = projects[index];
+    const loader = EXHIBIT_LOADERS[project.exhibit];
+    if (!loader) return;
+    slot.loading = true;
+    try {
+      const factory = await loader();
+      if (this.disposed || slot.exhibit) return;
+      let exhibit: Exhibit;
+      try {
+        exhibit = factory(project.accent);
+      } catch (err) {
+        console.error('[WorkScene] exhibit failed to build:', project.id, err);
+        return;
+      }
+      slot.holder.add(exhibit.root);
+      try {
+        exhibit.mount?.(this.scene);
+      } catch (err) {
+        console.warn('[WorkScene] exhibit mount failed:', project.id, err);
+      }
+      slot.exhibit = exhibit;
+      if (this.active === index) {
+        this.exhibit = exhibit;
+        this.dirty = true;
+        this.reveal = this.reduced ? 1 : 0;
+      }
+      if (this.q.prefetch && this.inView) this.prefetchAround(index);
+    } catch (err) {
+      console.warn('[WorkScene] exhibit failed to load:', project.id, err);
+    } finally {
+      slot.loading = false;
+    }
+  }
+
+  private prefetchAround(index: number) {
+    if (this.prefetchTimer) window.clearTimeout(this.prefetchTimer);
+    this.prefetchTimer = window.setTimeout(() => {
+      if (this.disposed || !this.inView || !this.q.prefetch) return;
+      if (index + 1 < this.slots.length) void this.ensureExhibit(index + 1);
+      if (index - 1 >= 0) void this.ensureExhibit(index - 1);
+    }, 1500);
+  }
+
   private setActive(index: number) {
     const changed = index !== this.active;
     this.active = index;
@@ -243,6 +283,7 @@ export class WorkScene {
       this.slots[i].holder.visible = i === index;
     }
     this.exhibit = slot ? slot.exhibit : null;
+    if (slot && !slot.exhibit) void this.ensureExhibit(index);
     if (changed) {
       this.t = 0;
       this.reveal = this.reduced ? 1 : 0;
@@ -297,22 +338,27 @@ export class WorkScene {
   private frame = (now: number) => {
     if (!this.running || this.disposed || this.failed) return;
     this.raf = requestAnimationFrame(this.frame);
-    const rawDt = this.last ? (now - this.last) / 1000 : 0.016;
-    this.last = now;
-    const dt = clamp(rawDt, 0.001, 0.08);
-
     if (this.reduced) {
       if (!this.dirty) return;
       this.dirty = false;
       // fixed, composed moment for the quiet version (after Phoenix's audit sweep)
       this.step(0, 0.016, false);
-      this.postfx.render(5.2, 0.016);
+      if (this.usePost && this.postfx) this.postfx.render(5.2, 0.016);
+      else this.renderer.render(this.scene, this.camera);
       return;
     }
+    const minInterval = this.q.fpsCap ? 1000 / this.q.fpsCap : 0;
+    if (minInterval && this.lastRender && now - this.lastRender < minInterval - 1.5) return;
+    const rawDt = this.last ? (now - this.last) / 1000 : 0.016;
+    this.last = now;
+    this.lastRender = now;
+    const dt = clamp(rawDt, 0.001, 0.08);
+    getGovernor().tick(rawDt * 1000);
 
     this.dirty = false;
     this.step(dt, dt, true);
-    this.postfx.render(this.t, dt);
+    if (this.usePost && this.postfx) this.postfx.render(this.t, dt);
+    else this.renderer.render(this.scene, this.camera);
   };
 
   private step(tIncrement: number, dt: number, animate: boolean) {
@@ -375,10 +421,11 @@ export class WorkScene {
     const aspect = w / h;
     const mobile = w < 860;
     this.mobile = mobile;
-    const dpr = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 1.8);
+    const cap = mobile ? Math.min(this.q.dpr, this.q.tier === 'high' ? 1.5 : 1.0) : this.q.dpr;
+    const dpr = Math.min(window.devicePixelRatio || 1, cap);
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(w, h, false);
-    this.postfx.resize(w, h);
+    if (this.postfx) this.postfx.resize(w, h);
 
     const cam = this.camera;
     cam.aspect = aspect;
@@ -413,6 +460,15 @@ export class WorkScene {
 
   private onResize = () => {
     this.computeLayout();
+  };
+
+  private onQuality = () => {
+    this.q = getQualityConfig();
+    this.usePost = this.q.postfx && !!this.postfx;
+    getGovernor().reset();
+    this.computeLayout();
+    this.dirty = true;
+    if (this.running) this.start();
   };
 
   private onReducedChange = (e: MediaQueryListEvent) => {
@@ -513,6 +569,8 @@ export class WorkScene {
       this.ro = null;
     }
     this.mq?.removeEventListener?.('change', this.onReducedChange);
+    window.removeEventListener('bm-quality-change', this.onQuality as EventListener);
+    if (this.prefetchTimer) window.clearTimeout(this.prefetchTimer);
     this.wrapper.removeEventListener('pointerdown', this.onDown);
     window.removeEventListener('pointermove', this.onMove);
     window.removeEventListener('pointerup', this.onUp);
@@ -524,7 +582,7 @@ export class WorkScene {
 
     for (const slot of this.slots) {
       try {
-        slot.exhibit.dispose?.();
+        slot.exhibit?.dispose?.();
       } catch {
         /* noop */
       }

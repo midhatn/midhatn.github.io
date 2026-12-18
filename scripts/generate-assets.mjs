@@ -20,7 +20,7 @@ if (process.env.OG_FROM_SITE === '1') {
   await page.goto('http://127.0.0.1:5199/', { waitUntil: 'networkidle', timeout: 60000 });
   await page.waitForTimeout(4200);
   await page.evaluate(() => { document.querySelectorAll('.cursor-dot,.cursor-ring,.scroll-progress').forEach((e) => (e.style.display = 'none')); });
-  await page.screenshot({ path: path.join(OUT_PUBLIC, 'og-image.png') });
+  await page.screenshot({ path: path.join(OUT_PUBLIC, 'og-image.jpg') });
   console.log('OG captured', NAME, SITE);
   await page.close();
 }

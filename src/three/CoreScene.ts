@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { getGovernor, getQualityConfig } from '../perf/quality';
 import {
   clamp,
   createEnvironment,
@@ -87,8 +88,8 @@ function drawTraceField(ctx: CanvasRenderingContext2D, S: number, opts: { dense?
   }
 }
 
-function makeDieTexture(): THREE.CanvasTexture {
-  return canvasTexture(1024, (ctx, S) => {
+function makeDieTexture(size = 1024): THREE.CanvasTexture {
+  return canvasTexture(size, (ctx, S) => {
     ctx.fillStyle = '#071018';
     ctx.fillRect(0, 0, S, S);
     // subtle inner glow
@@ -161,8 +162,8 @@ function makeDieTexture(): THREE.CanvasTexture {
   });
 }
 
-function makeLidTexture(): THREE.CanvasTexture {
-  return canvasTexture(1024, (ctx, S) => {
+function makeLidTexture(size = 1024): THREE.CanvasTexture {
+  return canvasTexture(size, (ctx, S) => {
     const g = ctx.createLinearGradient(0, 0, S, S);
     g.addColorStop(0, '#1a2831');
     g.addColorStop(0.45, '#0e171d');
@@ -227,6 +228,8 @@ function makeLidTexture(): THREE.CanvasTexture {
 }
 
 export function createCoreScene(canvas: HTMLCanvasElement): CoreSceneHandle | null {
+  const cfg0 = getQualityConfig();
+  const TEX = cfg0.textureSize;
   let renderer: THREE.WebGLRenderer;
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
@@ -237,7 +240,7 @@ export function createCoreScene(canvas: HTMLCanvasElement): CoreSceneHandle | nu
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.92;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, cfg0.dpr));
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#05080b');
@@ -245,7 +248,7 @@ export function createCoreScene(canvas: HTMLCanvasElement): CoreSceneHandle | nu
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
   camera.position.set(0, 0.35, 9.3);
 
-  const env = createEnvironment(renderer);
+  const env = createEnvironment(renderer, cfg0.tier);
   scene.environment = env;
 
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -307,7 +310,7 @@ export function createCoreScene(canvas: HTMLCanvasElement): CoreSceneHandle | nu
   const tracePlane = new THREE.Mesh(
     new THREE.PlaneGeometry(3.38, 3.38),
     new THREE.MeshBasicMaterial({
-      map: canvasTexture(1024, (ctx, S) => drawTraceField(ctx, S, { dense: true })),
+      map: canvasTexture(TEX, (ctx, S) => drawTraceField(ctx, S, { dense: true })),
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
@@ -352,7 +355,7 @@ export function createCoreScene(canvas: HTMLCanvasElement): CoreSceneHandle | nu
   die.position.y = 0.23;
   chip.add(die);
 
-  const dieTex = makeDieTexture();
+  const dieTex = makeDieTexture(TEX);
   const dieFace = new THREE.Mesh(
     new THREE.PlaneGeometry(1.6, 1.6),
     new THREE.MeshBasicMaterial({ map: dieTex, transparent: true, depthWrite: false, toneMapped: false, opacity: 0.98 })
@@ -430,7 +433,7 @@ export function createCoreScene(canvas: HTMLCanvasElement): CoreSceneHandle | nu
   });
   const lid = new THREE.Mesh(new RoundedBoxGeometry(2.9, 0.16, 2.9, 8, 0.08), lidMat);
   lidRig.add(lid);
-  const lidTex = makeLidTexture();
+  const lidTex = makeLidTexture(TEX);
   const lidTop = new THREE.Mesh(
     new THREE.PlaneGeometry(2.78, 2.78),
     new THREE.MeshStandardMaterial({
@@ -506,24 +509,39 @@ export function createCoreScene(canvas: HTMLCanvasElement): CoreSceneHandle | nu
   floorRing.position.set(2.6, -0.66, 0.4);
   world.add(floorRing);
 
-  const post = createPostFX(renderer, scene, camera, { bloom: 0.52, radius: 0.48, threshold: 0.74, grain: 0.04, vignette: 0.54, aberration: 0.0011 });
+  const post = cfg0.postfx
+    ? createPostFX(renderer, scene, camera, { bloom: 0.52, radius: 0.48, threshold: 0.74, grain: 0.04, vignette: 0.54, aberration: 0.0011, samples: cfg0.msaa })
+    : null;
 
   // ---------- state ----------
+  let cfg = cfg0;
   let width = 1;
   let height = 1;
   let raf = 0;
-  let running = true;
-  let visible = true;
+  let running = false;
+  let inView = true;
+  let docVisible = !document.hidden;
+  let dirty = true;
+  let lastTick = 0;
+  let lastRender = 0;
   let start = performance.now();
   let lidOpen = true;
   let lidValue = 1;
   let disposed = false;
   let intro = reduced ? 1 : 0;
+  let usePost = cfg.postfx && !!post;
+
+  function dprNow() {
+    const base = Math.min(window.devicePixelRatio || 1, cfg.dpr);
+    // Phones/tablets rarely benefit from >1.5x and fill-rate is the bottleneck.
+    return width < 820 ? Math.min(base, 1.5) : base;
+  }
 
   function layout() {
     const rect = canvas.getBoundingClientRect();
     width = Math.max(1, Math.floor(rect.width));
     height = Math.max(1, Math.floor(rect.height));
+    renderer.setPixelRatio(dprNow());
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     if (width < 820) {
@@ -538,7 +556,9 @@ export function createCoreScene(canvas: HTMLCanvasElement): CoreSceneHandle | nu
       chip.scale.setScalar(1);
     }
     camera.updateProjectionMatrix();
-    post.resize(width, height);
+    if (usePost && post) post.resize(width, height);
+    dirty = true;
+    if (reduced) syncLoop();
   }
   function onPointer(e: PointerEvent) {
     px.x = (e.clientX / window.innerWidth) * 2 - 1;
@@ -549,27 +569,12 @@ export function createCoreScene(canvas: HTMLCanvasElement): CoreSceneHandle | nu
     const target = e.target as HTMLElement | null;
     if (target && target.closest('a, button, input, [data-no-delid]')) return;
     lidOpen = !lidOpen;
+    dirty = true;
+    if (reduced) syncLoop();
   }
-  window.addEventListener('pointermove', onPointer, { passive: true });
-  canvas.addEventListener('pointerdown', onDown);
 
-  const ro = new ResizeObserver(layout);
-  ro.observe(canvas);
-  layout();
-
-  // pause off-screen
-  const io = new IntersectionObserver((entries) => {
-    visible = entries[0]?.isIntersecting ?? true;
-  }, { threshold: 0.01 });
-  io.observe(canvas);
-  const onVis = () => { visible = !document.hidden; };
-  document.addEventListener('visibilitychange', onVis);
-
-  function frame(now: number) {
-    if (disposed) return;
-    raf = requestAnimationFrame(frame);
-    if (!visible || !running) return;
-    const dt = Math.min(0.05, (now - start) / 1000 > 0 ? 1 / 60 : 1 / 60);
+  function renderMotion(now: number) {
+    const dt = 1 / 60;
     const t = (now - start) / 1000;
     if (!reduced) intro = Math.min(1, intro + dt / 1.7);
     const easeIntro = easeOutCubic(intro);
@@ -618,27 +623,96 @@ export function createCoreScene(canvas: HTMLCanvasElement): CoreSceneHandle | nu
     camera.lookAt(0.15, 0.06, 0);
     camera.updateProjectionMatrix();
 
-    post.render(t, dt);
+    if (usePost && post) post.render(reduced ? 5.2 : t, dt);
+    else renderer.render(scene, camera);
   }
+
+  function frame(now: number) {
+    if (!running || disposed) return;
+    if (!inView || !docVisible) { stopLoop(); return; }
+    raf = requestAnimationFrame(frame);
+    const rawDt = lastTick ? now - lastTick : 0;
+    const minInterval = cfg.fpsCap ? 1000 / cfg.fpsCap : 0;
+    if (minInterval && lastRender && now - lastRender < minInterval - 1.5) return;
+    lastTick = now;
+    lastRender = now;
+    if (!reduced && rawDt > 0) getGovernor().tick(rawDt);
+    renderMotion(now);
+    if (reduced) {
+      dirty = false;
+      stopLoop();
+    }
+  }
+
+  function startLoop() {
+    if (running || disposed) return;
+    if (!inView || !docVisible) return;
+    if (reduced && !dirty) return;
+    running = true;
+    lastTick = 0;
+    raf = requestAnimationFrame(frame);
+  }
+  function stopLoop() {
+    running = false;
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+  }
+  function syncLoop() {
+    if (disposed) return;
+    if (inView && docVisible && (!reduced || dirty)) startLoop();
+    else stopLoop();
+  }
+
+  window.addEventListener('pointermove', onPointer, { passive: true });
+  canvas.addEventListener('pointerdown', onDown);
+
+  const ro = new ResizeObserver(layout);
+  ro.observe(canvas);
+
+  const io = new IntersectionObserver((entries) => {
+    inView = entries[0]?.isIntersecting ?? true;
+    if (inView) getGovernor().reset();
+    syncLoop();
+  }, { threshold: 0.01 });
+  io.observe(canvas);
+  const onVis = () => {
+    docVisible = !document.hidden;
+    getGovernor().reset();
+    syncLoop();
+  };
+  document.addEventListener('visibilitychange', onVis);
+  const onQuality = () => {
+    cfg = getQualityConfig();
+    usePost = cfg.postfx && !!post;
+    getGovernor().reset();
+    layout();
+    dirty = true;
+  };
+  window.addEventListener('bm-quality-change', onQuality as EventListener);
+
+  layout();
   start = performance.now();
-  raf = requestAnimationFrame(frame);
+  syncLoop();
 
   return {
     toggleLid() {
       lidOpen = !lidOpen;
+      dirty = true;
+      if (reduced) syncLoop();
       return lidOpen;
     },
     dispose() {
       disposed = true;
-      cancelAnimationFrame(raf);
+      stopLoop();
       ro.disconnect();
       io.disconnect();
       window.removeEventListener('pointermove', onPointer);
+      window.removeEventListener('bm-quality-change', onQuality as EventListener);
       canvas.removeEventListener('pointerdown', onDown);
       document.removeEventListener('visibilitychange', onVis);
       disposeTree(scene);
       env.dispose();
-      post.dispose();
+      post?.dispose();
       renderer.dispose();
     },
   };

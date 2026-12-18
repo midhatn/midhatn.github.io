@@ -70,7 +70,9 @@ let bootLocale: Locale | null = null;
 /** Detect the best initial locale (query → saved → device) and apply it before first paint. */
 export function initLocale(): Locale {
   if (bootLocale) return bootLocale;
-  bootLocale = detectLocale();
+  // index.html sets __BM_LOCALE from ?lang -> localStorage -> navigator before first paint.
+  const hinted = typeof window !== 'undefined' ? (window as Window & { __BM_LOCALE?: string }).__BM_LOCALE : undefined;
+  bootLocale = normalizeLocale(hinted) ?? detectLocale();
   applyDocument(bootLocale);
   return bootLocale;
 }

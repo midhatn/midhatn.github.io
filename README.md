@@ -129,6 +129,19 @@ git push -u origin main
 
 Then in the repo: **Settings → Pages → Source: GitHub Actions**. The next push (or “Run workflow” on the Deploy workflow) publishes https://midhatn.github.io/. Custom domain: add it under Settings → Pages and create `public/CNAME` before building; update `site.url` and the absolute URLs in `index.html`.
 
+## Performance & delivery
+
+The site is engineered for weak phones, tablets, TV browsers and slow networks without giving up the 3D identity:
+
+- **First paint without JavaScript:** `index.html` carries an inline branded boot shell (~3.7 KB gzipped HTML) and sets `lang`, `dir` and the adaptive quality tier before first paint. The main CSS is preloaded asynchronously; the module bundle is deferred.
+- **Three.js off the critical path:** React + app code is ~105 KB gzip; Three.js (~153 KB gzip) and each scene/exhibit load as lazy chunks only when needed. The Work scene and exhibits are built when the section approaches the viewport.
+- **Adaptive quality tiers** (`high` / `balanced` / `low`): DPR caps, MSAA/bloom, environment maps, texture sizes, particles, frame caps, Lenis smooth scroll, custom cursor and grain scale to the device. Auto mode also steps down when a runtime frame governor sees sustained slow frames. Force a tier with `?quality=low`, or type `quality auto|high|balanced|low` in the shell (Ctrl/⌘K).
+- **Reduced motion & no-WebGL fallbacks:** reduced-motion renders stills; devices without WebGL2 get the existing CSS hero/Work specimen fallbacks. No WebAssembly dependency, so Lockdown Mode/no-Wasm browsers are unaffected.
+- **Repeat visits:** a zero-dependency service worker (`sw.js`, generated at build) precaches the 14 hashed shell assets, serves `/assets/*` + fonts cache-first, navigations network-first with cache fallback, and prunes old `bm-*` caches on activate. It registers only after `window.load`.
+- **Responsive:** phone portrait + landscape, tablets, laptops, 1080p/1440p/4K TVs and ultrawides, in English and Arabic/RTL. TV breakpoints scale root type/containers with height-aware hero clamps; short landscape phones get compact hero and Work panels.
+- **Compatibility:** shipped JS (including `sw.js`) is ES2017-clean (checked by `scripts/check-dist.mjs` in `npm run build`) for older Smart-TV browsers.
+- **Wasm Necessity Gate:** the repository had no WebAssembly and no hot CPU-bound arithmetic loop (the cost was GPU fill-rate and startup JS). Per the brief, the four-tier Wasm pipeline was deliberately **not** added; the pure-JS/WebGL path is the fallback. Details, measurements and research citations are in [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+
 ## Content accuracy & guardrails
 
 This portfolio is deliberately careful with claims. All metrics are quoted from the public READMEs and are **author-measured / self-reported**; they were not independently reproduced. The Work intro says so on the page. Specifically:
@@ -153,12 +166,16 @@ This portfolio is deliberately careful with claims. All metrics are quoted from 
 | Language detection, provider, query/localStorage, meta switching | `src/i18n/index.tsx`; content merge in `src/i18n/content.ts` |
 | Arabic/RTL styles + Work RTL camera | `src/styles/intl.css`; RTL block at the end of `src/components/Work.module.css`; `refreshDirection()` in `src/three/WorkScene.ts` |
 | Hero WebGL chip | `src/three/CoreScene.ts` |
-| Six project exhibits | `src/three/exhibits/*.ts`, composed by `src/three/WorkScene.ts` |
+| Six project exhibits | `src/three/exhibits/*.ts` — loaded as lazy chunks by `src/three/WorkScene.ts` |
+| Adaptive quality + render governor | `src/perf/quality.ts` |
+| Boot shell, inline locale/tier bootstrap | `index.html`; `src/i18n/index.tsx` |
+| Self-hosted WOFF2 fonts + TV/quality CSS | `src/styles/fonts.css`, `src/assets/fonts/`, `src/styles/perf.css` |
+| Service worker generator + ES2017 build gate | `scripts/build-sw.mjs`, `scripts/check-dist.mjs` |
 | Work scroll stage panels | `src/components/Work.tsx` + `Work.module.css` |
 | Nav, terminal, preloader | `src/components/Chrome.tsx` |
 | Contact + footer | `src/components/Finale.tsx` |
 | Design tokens | `src/styles/tokens.css`; page styles in `src/styles/site.css` |
-| OG share card | `scripts/og.mjs` → `public/og-image.png` |
+| OG share card | `scripts/og.mjs` → `public/og-image.jpg` |
 | Profile banner + touch icon | `scripts/generate-assets.mjs` → `profile-readme/banner.png`, `public/apple-touch-icon.png` |
 
 ## Research provenance

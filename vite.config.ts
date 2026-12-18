@@ -7,7 +7,10 @@ export default defineConfig({
   plugins: [react()],
   base: './',
   build: {
-    target: 'es2022',
+    // ES2017 keeps the shipped bundle parseable on older Smart-TV browsers (Chromium 68/69,
+    // Safari 11+) while still allowing dynamic import() for lazy Three.js chunks.
+    target: 'es2017',
+    cssTarget: 'chrome61',
     chunkSizeWarningLimit: 1600,
     assetsInlineLimit: 0,
   },
