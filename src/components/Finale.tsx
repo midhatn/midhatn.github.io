@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Icon, useClock } from './Chrome';
+import VisitorCounter from './VisitorCounter';
 import { site } from '../data/site';
 import { useI18n } from '../i18n';
 
@@ -67,6 +68,7 @@ export default function Finale() {
             <span className="footer__time"><i /> {location} · {time || '--:--'} {site.timezoneLabel}</span>
             <button className="footer__top" onClick={backTop}>{ui.contact.backTop} <span><Icon name="up" size={13} /></span></button>
           </div>
+          <VisitorCounter label={ui.contact.footerVisitors} note={ui.contact.footerVisitorsNote} />
         </footer>
       </section>
       <div className="scroll-progress" aria-hidden="true"><span ref={barRef} /></div>

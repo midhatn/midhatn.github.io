@@ -174,6 +174,8 @@ export const en = {
     backTop: 'Back to top',
     timezone: 'KSA',
     footerNote: 'Bare Metal — portfolio 2026',
+    footerVisitors: 'Visitors',
+    footerVisitorsNote: 'Aggregate visitor count, incremented once per browser per day.',
   },
   terminal: {
     aria: 'Terminal',

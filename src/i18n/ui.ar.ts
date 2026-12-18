@@ -176,6 +176,8 @@ export const ar: Dict = {
     backTop: 'عد إلى الأعلى',
     timezone: 'السعودية',
     footerNote: 'Bare Metal — ملف الأعمال 2026',
+    footerVisitors: 'الزوار',
+    footerVisitorsNote: 'عدّاد زوار إجمالي، يُحتسب مرة واحدة لكل متصفح يومياً.',
   },
   terminal: {
     aria: 'الطرفية',
