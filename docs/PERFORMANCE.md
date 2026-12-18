@@ -199,7 +199,7 @@ No `og-image.jpg`, `robots.txt`, Arabic fonts (`aref-ruqaa`, `alexandria`), `pos
 
 Post-split sizes: base `kit` 600,146 B raw / 147,657 B gzip; `postfx` 23,317 B raw / 6,250 B gzip; app entry 344,482 B raw / 105,198 B gzip; CSS 118,295 B raw / 22,588 B gzip; `sw.js` 4,314 B raw / 1,386 B gzip; `index.html` 10,164 B raw / 3,744 B gzip. A low-tier hero downloads 600,146 + 14,523 + 1,701 = 616,370 B raw / 154,092 B gzip of Three.js code; balanced/high add the 23,317 B raw / 6,250 B gzip post-processing chunk (high/balanced also lazy-load Lenis and WorkScene/exhibits when needed).
 
-**Repository cleanup** — `docs/screenshots/` (43 tracked PNG captures, ~39 MB) was removed from the working tree and tracked index, and `docs/screenshots/` was added to `.gitignore`; history was not rewritten (captures remain in earlier commits if needed). README and PUBLISHING references were updated; `docs/` is now ~52 KB.
+**Repository cleanup** — `docs/screenshots/` (43 tracked PNG captures, ~39 MB) was removed from the working tree and tracked index, and `docs/screenshots/` was added to `.gitignore`; history was not rewritten (captures remain in earlier commits if needed). README and PUBLISHING references were updated; `docs/` is now ~64 KB.
 
 ## 7. Research adopted (online)
 
