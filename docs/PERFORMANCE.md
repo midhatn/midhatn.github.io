@@ -15,6 +15,7 @@ The overhaul keeps the same design, layout, bilingual EN/AR behaviour, URLs and 
 - **Repeat visits**: a generated, zero-dependency Service Worker (`sw.js`, 3.6 KB raw / 1.2 KB gzip) precaches 14 hashed assets, uses cache-first for immutable `/assets/*` and fonts, network-first with cache fallback for navigations, stale-while-revalidate for other same-origin files, and prunes old `bm-*` caches on activate. Registered only after `window.load`, guarded by `'serviceWorker' in navigator`.
 - **Fonts trimmed**: from 27 emitted WOFF/WOFF2 files (Fontsource default bundles) to **6 WOFF2-only subsets** (251 KB total): Archivo latin, Instrument Serif latin normal + italic, JetBrains Mono latin, Alexandria arabic, Aref Ruqaa arabic. `font-display: swap` everywhere; no woff fallbacks or unused latin-ext/vietnamese/cyrillic/greek subsets.
 - **ES2017-clean output**: Vite `build.target: 'es2017'`, `cssTarget: 'chrome61'`; generated `sw.js` is hand-written in ES5-compatible function syntax. This keeps older Smart-TV browsers (Chromium 68/69, Safari 11+) able to parse the shipped code. Older engines without WebGL2 get the existing CSS fallbacks for the hero and the Work specimen.
+- **Follow-up hardening for Slow 3G and low-RAM devices:** the Service Worker now eagerly precaches only six entries (`./`, `./index.html`, favicon, apple-touch-icon, main entry JS, main CSS), uses `cache: 'reload'` only for the two unhashed navigation entries and default HTTP-cache-reusing fetches for hashed assets — no OG image, robots.txt or fonts are pulled by install, and fonts are runtime-cached only for the active language. The preloader is gated on the async stylesheet actually being active (`src/perf/cssReady.ts` + `onload`/`onerror` flag + `document.styleSheets` check + 3.5 s safety timeout), eliminating unstyled FOUC on Slow 3G. Post-processing (`EffectComposer`, `RenderPass`, `UnrealBloomPass`, `ShaderPass`, `OutputPass`, `RoomEnvironment`, `GradeShader`) moved out of the base `kit` chunk into `postfx-*.js`, imported only on high/balanced tiers; a lightweight WebGL2 probe runs before any Three.js import so devices without WebGL2 download **0 bytes of Three.js** and fall straight to the CSS hero/Work fallbacks. QA screenshots were removed from the repo and gitignored. Full Slow 3G + 4× CPU results are in §6.2.
 - **WebAssembly was evaluated and deliberately not added** — see the Wasm Necessity Gate below.
 
 ## 2. Wasm Necessity Gate — result: NOT triggered
@@ -34,37 +35,45 @@ Adding Wasm would have meant fetching and compiling a module (network + compile 
 
 ### 3.1 Critical-path bytes (production build, gzip -9)
 
-| Asset | Raw | Gzip | When |
+| Asset | Raw | Gzip (gz9) | When |
 | --- | ---: | ---: | --- |
-| `index.html` (inline boot CSS + shell + boot script) | 10,046 B | **3,696 B** | First request → first paint |
-| Main CSS `index-*.css` | 118,295 B | 22,588 B | Preloaded async, non-blocking |
-| App JS `index-*.js` | 342,809 B | 104,716 B | Deferred module, parallel with CSS |
-| Three.js `kit-*.js` | 623,167 B | 153,150 B | Lazy import after boot (hero) |
-| `CoreScene-*.js` | 14,101 B | 5,364 B | Lazy with kit |
-| `RoundedBoxGeometry-*.js` | 1,701 B | 828 B | Lazy with kit |
-| `WorkScene-*.js` | 12,544 B | 4,094 B | Lazy when Work nears viewport |
-| Six exhibits (one chunk each) | 8,234–14,380 B each (69,217 B total) | 3.5–5.5 KB each | Loaded on activation; not all on first visit |
-| `lenis-*.js` | 23,520 B | 6,526 B | Lazy; high/balanced tiers only |
-| `sw.js` | 3,638 B | 1,216 B | Registered after `load`/idle; not render-blocking |
-| Fonts (6 WOFF2) | 250,952 B total | already compressed | `font-display: swap`; EN loads 4 files / 173,668 B, AR loads all 6 |
-| `og-image.jpg` | 68,518 B | — | Social crawlers only (was a 242,338 B PNG) |
+| `index.html` (inline boot CSS + shell + boot script + CSS readiness flag) | 10,164 B | **3,744 B** | First request → first paint |
+| Main CSS `index-Dm2cxmJ-.css` | 118,295 B | 22,588 B | Preloaded async; non-blocking; gates preloader unveil |
+| App JS `index-BJ4FdxNA.js` | 344,482 B | **105,198 B** | Deferred module, parallel with CSS |
+| Three.js base `kit--RwEteVL.js` (no post-processing addons) | 600,146 B | 147,657 B | Lazy after boot (hero); low tier stops here |
+| Post-processing `postfx-DwqTUYxi.js` (EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, OutputPass, RoomEnvironment, GradeShader) | 23,317 B | 6,250 B | Lazy **only on high/balanced** |
+| `CoreScene-DUsbVUu0.js` | 14,523 B | 5,605 B | Lazy after boot |
+| `RoundedBoxGeometry-Cg3ngCyM.js` | 1,701 B | 830 B | Lazy with CoreScene |
+| `WorkScene-ECZFIYZM.js` | 13,051 B | 4,299 B | Lazy when Work nears viewport |
+| Six exhibits (one chunk each) | 8,229–14,377 B each (69,213 B total) | 3,537–5,446 B each (26,910 B total) | Loaded on activation; not all on first visit |
+| `lenis-BHgz5JUC.js` | 23,520 B | 6,524 B | Lazy; high/balanced only |
+| `sw.js` (minimal precache + runtime diagnostics) | 4,314 B | 1,386 B | Registered after `load`/idle; not render-blocking |
+| Fonts (6 WOFF2, Arabic + Latin) | 250,952 B total | already compressed | `font-display: swap`; runtime-cached only when requested (EN loads 4 / 173,668 B; AR loads 6) |
+| `og-image.jpg` | 68,518 B | — | Social crawlers only; never requested by the SW or the page |
 
-**Before (commit `dd87b0f`)**: single JS 1,066,915 B raw / 288,993 B gzip; CSS 112,368 B raw / 21,423 B gzip render-blocking; 27 font files emitted (7 loaded = 284,108 B); baseline desktop loaded 10 resources / 1,464,042 B decoded. **After**: first paint needs only the 3.7 KB gzipped HTML; the app critical JS is 104.7 KB gzip (64% smaller than 289 KB), and with lazy chunks the desktop auto run transferred 10 resources / 1,269,951 B decoded (1,293,471 B on high with Lenis). Work/exhibit chunks are only fetched when the visitor scrolls there.
+**Before (commit `dd87b0f`)**: single JS 1,066,915 B raw / 288,993 B gzip; CSS 112,368 B raw / 21,423 B gzip render-blocking; 27 font files emitted (7 loaded = 284,108 B); baseline desktop loaded 10 resources / 1,464,042 B decoded. **After (follow-up build)**: first paint needs only the 3.7 KB gzipped HTML; the app entry JS is 105.2 KB gzip (gz9; Vite reports 106.75 kB) — 64% smaller than 289 KB — and Three.js is split into a base `kit` chunk (147.7 KB gzip) plus a `postfx` chunk (6.25 KB gzip) loaded only on high/balanced tiers. In the earlier local SwiftShader benchmark the desktop auto run transferred 10 resources / 1,269,951 B decoded (1,293,471 B on high with Lenis). Wire-level Slow 3G first-visit versus repeat-visit measurements are in §6.2.
 
-### 3.2 First-paint shell and CSS
+### 3.2 First-paint shell, CSS readiness and FOUC gate
 
-`index.html` contains: a ~1.1 KB inline critical stylesheet for the branded boot shell (wordmark, M, progress bar, EN/AR accent), the shell markup inside `#root` (replaced when React mounts), and a tiny ES5 boot script that resolves locale (`?lang=` → `localStorage['baremetal.lang']` → `navigator.languages`) and the initial quality tier before body parse. The built stylesheet link is rewritten by `scripts/build-sw.mjs` into `rel=preload as=style` + `onload` swap, with a `<noscript>` fallback; Vite's module script is deferred by default.
+`index.html` contains: a ~1.1 KB inline critical stylesheet for the branded boot shell (wordmark, M, progress bar, EN/AR accent), the shell markup inside `#root` (replaced when React mounts), and a tiny ES5 boot script that resolves locale (`?lang=` → `localStorage['baremetal.lang']` → `navigator.languages`) and the initial quality tier before body parse.
+
+The build rewrites Vite's stylesheet link into a non-blocking preload (`scripts/build-sw.mjs`): `<link rel="preload" as="style" data-bm-main-css href="..." onload="this.onload=null;this.rel='stylesheet';window.__BM_CSS_STATE='loaded'" onerror="window.__BM_CSS_STATE='error'">` plus a `<noscript>` fallback. Because the preloader count-up (380–820 ms) can finish before the stylesheet arrives on Slow 3G, the preloader is gated by `src/perf/cssReady.ts` (`onMainCssSettled`): it begins at mount and settles only when `document.styleSheets` actually contains the `/assets/index-*.css` stylesheet and/or the `loaded` flag is set. A blocked stylesheet raises `error` via `onerror` so the preloader can recover, and a **3.5 s safety timeout** guarantees the visitor is never trapped. Until the gate settles the preloader stays up (progress holds at 100%). Pointer/keyboard skip only completes the count-up; it cannot unveil unstyled HTML before CSS is active, and feels instant once CSS is loaded. In dev (style tags) or when the stylesheet is render-blocking, the helper treats CSS as ready immediately.
+
+Verified on Slow 3G + 4× CPU: first visit FCP 1,032 ms, CSS active 1,852 ms, preloader dismissed 5,546 ms with `sheetsActive=true`, `cssState=loaded`, computed `position:fixed` and styled hero typography (182.88 px); preloader removed 6,476 ms, stylesheet still active. With the CSS response artificially delayed 2.5 s, CSS became active at 2,525 ms and the preloader dismissed at 3,739 ms — it did not unveil at count-up. With the CSS request aborted, `onerror` set the error state and the page still booted instead of hanging.
 
 ### 3.3 Service Worker caching (GitHub Pages max-age=600)
 
-GitHub Pages cannot set custom response headers, so repeat-visit acceleration lives in `sw.js`, generated at build time by `scripts/build-sw.mjs` (now part of `npm run build`):
+GitHub Pages cannot set custom response headers, so repeat-visit acceleration lives in `sw.js`, generated at build time by `scripts/build-sw.mjs` (part of `npm run build`):
 
-- **Version**: `bm-<sha256 prefix of asset filenames + final index.html>`; a new deployment gets a new cache name.
-- **Install**: fetches the 14 precache entries (`./`, `./index.html`, main JS/CSS, all 6 WOFF2, favicon, apple-touch-icon, og-image.jpg, robots.txt) with `cache: 'reload'`, tolerating individual failures, then `skipWaiting()`.
-- **Activate**: deletes every `bm-*` cache that is not the current version, then `clients.claim()`.
-- **Fetch**: navigations (`request.mode === 'navigate'` or the base/index path) → **network-first**, cache clone on success, fall back to the matching cached request or the cached `index.html` when offline/slow; `/assets/*` and `.woff2` → **cache-first** (content-hashed/immutable; first runtime fetch cached for next time); other same-origin GETs → **stale-while-revalidate**. Cross-origin and non-GET requests are untouched.
-- **Registration** (`src/main.tsx`): production only; `if ('serviceWorker' in navigator)`; runs on `window.load` via `requestIdleCallback` (timeout 4 s) or a 1.2 s timeout; failures are swallowed so caching is best-effort.
-- Lazy chunks (Three.js, scenes, exhibits) are not precached but are cached cache-first the first time the controlled page fetches them; initial JS/CSS/fonts are precached on install, so the second visit is served from cache even on a cold reload.
+- **Minimal eager precache — 6 entries**: `./`, `./index.html`, `./favicon.svg`, `./apple-touch-icon.png`, main entry `index-*.js`, main `index-*.css`. `og-image.jpg`, `robots.txt` and all WOFF2 fonts were removed from the install list. Lazy chunks and fonts are cached at runtime by the cache-first handlers only when the visitor actually requests them.
+- **`cache: 'reload'` only for unhashed navigations**: entries are `{url, reload}` objects; only `./` and `./index.html` use `reload: true`. App icons and content-hashed `/assets/*` use default fetch caching (`{}`), so the install fetch is satisfied by the HTTP cache entry created by the page load (GitHub Pages `max-age=600`) instead of re-downloading ~130+ KB right after `window.load`.
+- **Version**: `bm-<sha256 prefix of main asset filenames, icons and final index.html>`; each deployment gets a new cache name.
+- **Install**: fetches the six entries (tolerating individual failures), stores them under plain URL keys, then `skipWaiting()`; **activate** deletes every old `bm-*` cache and calls `clients.claim()`.
+- **Fetch**: navigations → **network-first** (cache clone on success; fallback to the matching cached request or cached `index.html` when offline); `/assets/*` and `.woff2` → **cache-first** (first runtime fetch cached for next time; fonts cached only for the active language); other same-origin GETs → **stale-while-revalidate**. Cross-origin/non-GET requests are untouched.
+- **Registration** (`src/main.tsx`): production only, `if ('serviceWorker' in navigator)`, on `window.load` via `requestIdleCallback` (4 s timeout) or a 1.2 s fallback; failures are swallowed.
+- **Diagnostics for QA**: the SW keeps `SW_FETCHES` (URL, handler label, cache mode) and answers a `MessageChannel` `{type:'bm-sw-stats'}` request from the page. The production overhead is under 200 B gzipped; the QA harness uses it to verify SW-initiated fetches without guessing from page resource timing.
+
+**What the SW actually did on an EN Slow 3G first visit**: install fetched exactly the six precache entries — `./` and `./index.html` with mode `reload`, favicon / apple-touch-icon / main JS / main CSS with mode `default`. `SW_FETCHES` contained **zero** `og-image.jpg`, `robots.txt`, Arabic fonts (`aref-ruqaa`, `alexandria`) or any `.woff2`; runtime fetch log for the first visit was empty because the SW claimed the page after the lazy chunks had loaded. The server saw main JS and main CSS **once each** over the network (105,663 B and 22,735 B gzip); the SW install reused the HTTP cache. Cache after first visit: the 6 precached keys. After the second (controlled) load the SW cache held **13 keys**: the 6 precached entries plus the 4 EN fonts, `CoreScene`, `kit` and `RoundedBoxGeometry` — no Arabic fonts. Old `bm-*` caches are still pruned on activate.
 
 ### 3.4 Fonts and media
 
@@ -81,7 +90,7 @@ GitHub Pages cannot set custom response headers, so repeat-visit acceleration li
 | Intended devices | desktop/laptop with real GPU | phones, tablets, TVs, 4-core/≤4 GB desktops | software GPU, ≤2 cores/≤2 GB, Save-Data, reduced-motion, slow auto fallback |
 | DPR cap | 1.75 (1.5 on narrow screens) | 1.15 desktop / 1.0 mobile | 0.72 |
 | Post-processing | HalfFloat composer, MSAA ×4, bloom, grade/grain | HalfFloat composer, MSAA 0, bloom, grade/grain | **disabled** — direct `renderer.render()` with ACES tone mapping |
-| Environment | RoomEnvironment PMREM | 256×128 procedural studio gradient → PMREM | same cheap gradient |
+| Environment | RoomEnvironment PMREM (lazy postfx chunk) | 256×128 procedural studio gradient → PMREM (postfx chunk) | same cheap gradient from base kit — no postfx chunk |
 | Hero canvas textures | 1024² | 768² | 512² |
 | Dust / particle counts | 100% | 60% | 35% |
 | Frame cap | display refresh | 45 fps | 30 fps |
@@ -103,6 +112,8 @@ GitHub Pages cannot set custom response headers, so repeat-visit acceleration li
 - **Lenis** is loaded with `import('lenis')` after mount only on high/balanced and not for reduced motion; until it arrives (or on low tier) scrolling and `__scrollToY` use native `window.scrollTo`. Custom cursor loop sleeps when the pointer rests and is not created on low tier or coarse pointers.
 - **Preloader**: progress/percentage/words are written via refs (no React state per frame) and its duration is tier-dependent: 380 ms low, 620 ms balanced, 820 ms high; any pointerdown/keydown skips it; reduced-motion finishes in ~120 ms.
 - **CSS**: `content-visibility: auto` with `contain-intrinsic-size: auto 2100px` on `#archive`, `#about` and `#contact`; low tier removes animated grain, backdrop-filters, decorative paper texture and cursor rAF.
+
+- **Hero & Work**: both scenes call `hasWebGL()` (a lightweight WebGL2 context probe in `src/perf/quality.ts`) before importing any Three.js chunk; without WebGL2 the hero gets `.hero__canvas.is-fallback` and Work shows its CSS specimen immediately, with **0 KB** of Three.js requested. `createCoreScene` is now async and `WorkScene.create()` is an async factory: they build the renderer synchronously, then dynamically `import('./postfx')` only when `cfg.postfx` is true. Low tier never loads or parses `postfx-*.js`; it uses the base `kit` chunk and `createGradientEnvironment()` (THREE.PMREMGenerator only). High tier uses RoomEnvironment via the lazily imported postfx chunk; balanced uses the cheap gradient from that chunk. If the postfx chunk fails to load or initialise, the scene logs a warning and continues with direct rendering (partial-failure fallback). Forcing a higher tier at runtime from a low-tier start keeps direct rendering and the gradient environment (no hot upgrade path); reload with `?quality=high` for the full pipeline.
 
 ## 5. Responsiveness — phones, tablets, desktops, TVs (EN + AR/RTL)
 
@@ -146,6 +157,50 @@ Notes: forced `high` on the software rasteriser is intentionally slow — it pro
 - **ES2017 scan**: no optional chaining (`?.`), nullish coalescing (`??`), logical assignment (`||=`, `&&=`), or `Object.hasOwn` in any emitted JS chunk or `sw.js`; the only `.at(` hits are Three.js's own class methods, not `Array.prototype.at` calls in app code. `scripts/check-dist.mjs` encodes this check and runs as part of the build.
 - Existing bilingual UI, terminal, archive filters, mobile menu, language sheet, keyboard navigation and deep links were smoke-tested; no regressions observed. (The earlier baseline audits delegated to subagents could not be recovered — those subagent runs failed with a provider error — so baseline numbers above were measured directly against the preserved `dd87b0f` build.)
 
+### 6.2 Follow-up verification — Slow 3G + 4× CPU (real throttling)
+
+Harness: production build served by a local static server that mirrors GitHub Pages delivery (gzip for text assets, `Cache-Control: public, max-age=600`, ETag/Last-Modified, byte logging per response); Chromium headless/SwiftShader, fresh profile, CDP `Network.emulateNetworkConditions` `{latency: 400, downloadThroughput: 51200, uploadThroughput: 51200}` (400 kbps down/up, 400 ms RTT) on the page session plus `Emulation.setCPUThrottlingRate` `{rate: 4}`. Reported transferred bytes are response **body** bytes on the wire from the server log (headers excluded); the "first visit" window ends when boot, SW activation and the hero lazy chunks have settled.
+
+| Metric | EN first visit | EN repeat visit | Offline reload after repeat |
+| --- | ---: | ---: | ---: |
+| Response body bytes transferred | **474,088 B** | **0 B** (2 × 304, header-only) | 0 B |
+| Server requests | 15 | 2 (`/` 304, `/sw.js` 304) | 0 page assets (1 × `/sw.js` 304 update check) |
+| FCP (PerformanceObserver) | 1,032 ms | 388 ms | 224 ms |
+| CSS active | 1,852 ms | 352 ms | 324 ms |
+| Preloader dismissed (`.site.is-booted` + `is-leaving`) | 5,546 ms | 1,353 ms | 1,021 ms |
+| Preloader removed | 6,476 ms | 6,070 ms* | 4,144 ms* |
+| Page errors / console errors | 0 / 0 | 0 / 0 | 0 / 0 |
+
+*Software rasteriser (SwiftShader) stalls the main thread while the lazy hero scene compiles after the preloader has already slid away; timers resume when it finishes. Boot wall times include this software-GL cost: first 6,937 ms, repeat 6,132 ms, offline 6,641 ms; DOMContentLoaded was 3,755 ms first, 331 ms repeat. On hardware GPUs these post-dismiss stalls are much shorter.
+
+**First-visit wire breakdown (EN, auto quality → low on SwiftShader):**
+
+| Requests | Bytes (wire body) |
+| --- | ---: |
+| App JS entry ×1 (gzip) | 105,663 |
+| Main CSS ×1 (gzip) | 22,735 |
+| Three `kit` (gzip) | 148,567 |
+| `CoreScene` + `RoundedBoxGeometry` (gzip) | 5,584 + 798 |
+| 4 EN WOFF2 fonts (identity; Archivo, JetBrains Mono, Instrument Serif normal + italic) | 173,668 |
+| HTML ×3 (initial navigation + SW install `./` reload + `./index.html` reload; gzip 3,751 each) | 11,253 |
+| `favicon.svg` (312 gzip) + `apple-touch-icon.png` (4,130 identity) | 4,442 |
+| `sw.js` (gzip) | 1,378 |
+| **Total — 15 requests** | **474,088** |
+
+No `og-image.jpg`, `robots.txt`, Arabic fonts (`aref-ruqaa`, `alexandria`), `postfx-*.js` or duplicate main JS/CSS network fetches appeared in either the server log or the SW fetch log. Main JS and CSS were each fetched once over the network (not twice); the SW install used the HTTP cache.
+
+**Requirements verified:**
+
+1. **Zero FOUC** — On both Slow 3G loads and the offline load the main stylesheet was active before the preloader began leaving: `window.__BM_CSS_STATE === 'loaded'`, the `/assets/index-*.css` sheet was present in `document.styleSheets`, `.preloader` computed `position: fixed` and the hero title was styled (182.88 px) at dismissal; at removal the stylesheet was still active. Delayed CSS (2.5 s route delay) became active at 2,525 ms and the preloader dismissed at 3,739 ms — it did not unveil at count-up. Aborted CSS set the `error` state via `onerror` and the page still booted rather than hanging. The 3.5 s safety timeout remains the final fallback for a stylesheet that neither loads nor errors.
+2. **Zero SW waste** — Precache is six entries (`./`, `./index.html`, favicon, apple-touch-icon, main JS, main CSS). Only the two navigation entries use `cache:'reload'`; the four hashed/static entries use default caching. SW fetch log for EN first visit: no og-image, robots, Arabic fonts or any WOFF2; runtime caching of fonts happens only for fonts the active language requests (EN loads and caches 4; Arabic fonts are never fetched by an EN visitor).
+3. **Chunk isolation** — `?quality=low` (and the auto-low Slow 3G visit): **0** requests for `postfx-*.js`, including after scrolling into Work and loading `WorkScene` + `harmony`. `?quality=balanced` and `?quality=high`: `postfx-*.js` requested once and present in resource timing; no errors. With `--disable-webgl --disable-webgl2 --disable-3d-apis`: `hasWebGL2=false`, quality low; **zero** `kit`, `CoreScene`, `WorkScene`, `postfx`, exhibit, `RoundedBoxGeometry` or `lenis` chunks in the network or resource logs; hero `.hero__canvas.is-fallback` shows the CSS gradient and Work shows the "3D SPECIMEN OFFLINE / WebGL could not start on this device" CSS fallback; no page or console errors. Only app JS + CSS + the 4 EN fonts + favicon were downloaded (105,663 + 22,735 B gzip plus fonts and the tiny SW files).
+4. **Repeat and offline visits** — Second load: 0 body bytes; HTML revalidated as 304 by the network-first handler; main JS/CSS/icons came from SW cache; runtime cache-first fetches for fonts, CoreScene, kit and RoundedBox were served from HTTP cache (the server saw no GETs for them) and populated the SW cache to 13 entries. An offline reload after the repeat load booted from SW cache with `navigator.onLine=false`, styled content, both WebGL canvases, zero page/console errors, and the only server contact was the browser's SW update check (`/sw.js` → 304).
+5. **Build gates** — `npm run build` passed: `tsc --noEmit`, `vite build`, `build-sw.mjs` (`bm-b4f93e339e`), `check-dist.mjs` (`OK — 14 JS files + sw.js are ES2017-clean; sw.js present`).
+
+Post-split sizes: base `kit` 600,146 B raw / 147,657 B gzip; `postfx` 23,317 B raw / 6,250 B gzip; app entry 344,482 B raw / 105,198 B gzip; CSS 118,295 B raw / 22,588 B gzip; `sw.js` 4,314 B raw / 1,386 B gzip; `index.html` 10,164 B raw / 3,744 B gzip. A low-tier hero downloads 600,146 + 14,523 + 1,701 = 616,370 B raw / 154,092 B gzip of Three.js code; balanced/high add the 23,317 B raw / 6,250 B gzip post-processing chunk (high/balanced also lazy-load Lenis and WorkScene/exhibits when needed).
+
+**Repository cleanup** — `docs/screenshots/` (43 tracked PNG captures, ~39 MB) was removed from the working tree and tracked index, and `docs/screenshots/` was added to `.gitignore`; history was not rewritten (captures remain in earlier commits if needed). README and PUBLISHING references were updated; `docs/` is now ~52 KB.
+
 ## 7. Research adopted (online)
 
 - **web.dev — Optimize long tasks** (https://web.dev/articles/optimize-long-tasks): break up/avoid main-thread work; inspired moving Three/scene construction into lazy chunks, ref-driven preloader, and deferring Work/exhibits. Long-task max on the low path dropped from 6.2 s to 1.1 s in the software test.
@@ -158,12 +213,14 @@ Notes: forced `high` on the software rasteriser is intentionally slow — it pro
 
 ## 8. What remains large, and why
 
-- **Three.js `kit` chunk 623 KB raw / 153 KB gzip** — tree-shaken Three.js core plus EffectComposer, UnrealBloomPass, OutputPass, RoomEnvironment, RoundedBoxGeometry and the shared GradeShader. It is lazy and not needed for first paint; low tier still downloads it to render the hero/Work scenes in WebGL (it skips executing the composer/RoomEnvironment). Splitting post-processing addons into a separate chunk or dropping bloom on balanced would reduce transfer further for low-tier/no-WebGL devices, at the cost of extra chunk wiring; a CSS-only static mode for software renderers is the next lever if desired.
-- **App JS 343 KB raw / 105 KB gzip** — React 19 + all UI components + both EN and AR dictionaries (shipped together so the language switch is instant and works offline). Splitting locale dictionaries would save ~15–25 KB gzip for single-language visitors at the cost of a fetch on switch.
-- **CSS 118 KB raw / 22.6 KB gzip** — one page, bilingual, with many responsive/quality overrides. Gzip is efficient; it is no longer render-blocking. Further reduction would need pruning legacy/unused selectors.
-- **Fonts 251 KB total** — already WOFF2-only and subsetted per script; the largest files are variable fonts (Archivo wdth 90 KB, Aref Ruqaa arabic 46 KB, JetBrains Mono 40 KB). Static instances or custom glyph subsets could shave more but risk Arabic coverage/weights; `font-display: swap` keeps text visible during load.
-- **OG image 68.5 KB JPEG** — only fetched by social crawlers; not a first-paint asset. `docs/screenshots` (~39 MB of QA PNGs) lives in the repo for documentation, is not deployed by Pages, and is never loaded by the site.
+- **Three.js base `kit` chunk 600 KB raw / 147.7 KB gzip** — tree-shaken Three.js core (including PMREMGenerator and shared helpers). It is lazy and not on the critical path. Post-processing addons (EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, OutputPass, RoomEnvironment, GradeShader) are now isolated in `postfx-*.js` (23.3 KB raw / 6.25 KB gzip), which low tier never downloads or parses. Three.js core accounts for almost all remaining kit weight; cutting it further would mean dropping WebGL scenes (the CSS fallback path already exists for devices without WebGL2).
+- **App JS 344.5 KB raw / 105.2 KB gzip** — React 19 + all UI components + both EN and AR dictionaries (shipped together so the language switch is instant and works offline). Splitting locale dictionaries would save ~15–25 KB gzip for single-language visitors at the cost of a fetch on switch.
+- **CSS 118.3 KB raw / 22.6 KB gzip** — one page, bilingual, with responsive/quality overrides. Gzip is efficient and it is no longer render-blocking. Further reduction would need pruning selectors.
+- **Fonts 251 KB total** — already WOFF2-only and subsetted per script; the largest files are variable fonts (Archivo wdth 90 KB, Aref Ruqaa arabic 46 KB, JetBrains Mono 40 KB). Static instances or custom glyph subsets could shave more but risk Arabic coverage/weights; `font-display: swap` keeps text visible during load. The SW caches only the fonts requested by the active language at runtime (EN: 4 files / 173.7 KB; AR: all 6).
+- **OG image 68.5 KB JPEG** — only fetched by social crawlers; not a first-paint asset and never requested by the SW. `docs/screenshots/` (~39 MB of QA PNGs) was removed from the working tree/tracked index in the follow-up and is now gitignored; it is not deployed by Pages and never loaded by the site.
 
 ## 9. Files changed
 
 `index.html`, `vite.config.ts`, `package.json`, `src/main.tsx`, `src/App.tsx`, `src/components/Chrome.tsx`, `src/components/Work.tsx`, `src/components/Work.module.css`, `src/i18n/index.tsx`, `src/i18n/ui.en.ts`, `src/i18n/ui.ar.ts`, `src/three/CoreScene.ts`, `src/three/WorkScene.ts`, `src/three/kit.ts`, new `src/perf/quality.ts`, `src/styles/fonts.css`, `src/styles/perf.css`, `src/assets/fonts/*.woff2`, `scripts/build-sw.mjs`, `scripts/check-dist.mjs`, `public/og-image.jpg` (replaces `public/og-image.png`), docs.
+
+**Follow-up round files:** added `src/three/postfx.ts`, `src/perf/cssReady.ts`; rewrote precache/CSS-flag/diagnostics logic in `scripts/build-sw.mjs`; added `hasWebGL()` to `src/perf/quality.ts` and guards in `src/App.tsx` / `src/components/Work.tsx`; made `createCoreScene` async and added `WorkScene.create()`; gated `Preloader` on CSS readiness (`src/components/Chrome.tsx`); removed 43 tracked screenshots from `docs/screenshots/` without rewriting history and added `docs/screenshots/` to `.gitignore`; updated README, PUBLISHING, PLAN and NOTES. Local QA artifacts: `/home/ws2/perf-reports/followup/` (not committed).

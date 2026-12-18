@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { useI18n } from '../i18n';
+import { hasWebGL } from '../perf/quality';
 import type { WorkScene } from '../three/WorkScene';
 import styles from './Work.module.css';
 
@@ -87,13 +88,20 @@ export default function Work() {
     const stage = stageRef.current;
     const wrapper = wrapperRef.current;
     if (!canvas || !stage || !wrapper) return;
+    // Guard BEFORE importing Three.js: without WebGL2 we render the CSS specimen and download 0 KB of Three.
+    if (!hasWebGL()) {
+      failedRef.current = true;
+      setFailed(true);
+      if (canvas.dataset) canvas.dataset.webgl = 'failed';
+      return;
+    }
     let cancelled = false;
     let scene: WorkScene | null = null;
     import('../three/WorkScene')
-      .then((mod) => {
+      .then(async (mod) => {
         if (cancelled) return;
         try {
-          scene = new mod.WorkScene({
+          const created = await mod.WorkScene.create({
             canvas,
             wrapper,
             stage,
@@ -103,6 +111,11 @@ export default function Work() {
               setFailed(true);
             },
           });
+          if (cancelled) {
+            created.dispose();
+            return;
+          }
+          scene = created;
           sceneRef.current = scene;
           const v = viewRef.current;
           scene.setView(v.active, v.local, v.progress);

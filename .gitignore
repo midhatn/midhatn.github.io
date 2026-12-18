@@ -12,3 +12,6 @@ DESIGN_BRIEF.md
 # Working session docs (internal)
 PLAN.md
 NOTES.md
+
+# QA screenshots are kept local only — never commit ~39 MB of PNG captures again.
+docs/screenshots/

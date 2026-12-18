@@ -3,7 +3,7 @@ import type Lenis from 'lenis';
 import { site } from './data/site';
 import { useI18n } from './i18n';
 import type { CoreSceneHandle } from './three/CoreScene';
-import { getQualityConfig } from './perf/quality';
+import { getQualityConfig, hasWebGL } from './perf/quality';
 import { Icon, MobileMenu, Nav, Preloader, Terminal, Ticker, useClock } from './components/Chrome';
 import StackSection from './components/StackSection';
 import Editorial from './components/Editorial';
@@ -113,14 +113,29 @@ export default function App() {
     if (!booted) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
+    // Guard BEFORE any Three.js import: without WebGL2 the hero stays on its CSS gradient and downloads 0 KB of Three.
+    if (!hasWebGL()) {
+      canvas.closest('.hero__canvas')?.classList.add('is-fallback');
+      return;
+    }
     let cancelled = false;
     let handle: CoreSceneHandle | null = null;
     import('./three/CoreScene')
-      .then((mod) => {
+      .then(async (mod) => {
         if (cancelled) return;
-        handle = mod.createCoreScene(canvas);
-        coreRef.current = handle;
-        if (!handle) canvas.closest('.hero__canvas')?.classList.add('is-fallback');
+        try {
+          const created = await mod.createCoreScene(canvas);
+          if (cancelled) {
+            created?.dispose();
+            return;
+          }
+          handle = created;
+          coreRef.current = handle;
+          if (!handle) canvas.closest('.hero__canvas')?.classList.add('is-fallback');
+        } catch (err) {
+          console.warn('[hero] WebGL scene failed to start - using the gradient fallback.', err);
+          canvas.closest('.hero__canvas')?.classList.add('is-fallback');
+        }
       })
       .catch((err) => {
         console.warn('[hero] WebGL chunk failed to load - using the gradient fallback.', err);

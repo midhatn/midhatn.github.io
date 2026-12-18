@@ -3,6 +3,7 @@ import { site } from '../data/site';
 import { useI18n, type Locale } from '../i18n';
 import { getQuality, getQualityConfig, getQualityPref, setQuality } from '../perf/quality';
 import type { QualityPref } from '../perf/quality';
+import { onMainCssSettled } from '../perf/cssReady';
 
 export function Icon({ name, size = 16 }: { name: 'arrow' | 'down' | 'up' | 'terminal' | 'close' | 'menu' | 'check' | 'globe' | 'chevron'; size?: number }) {
   const common = { width: size, height: size, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
@@ -91,26 +92,45 @@ export function Preloader({ onDone }: { onDone: () => void }) {
   const finishRef = useRef(false);
   const doneRef = useRef(onDone);
   doneRef.current = onDone;
+  const aliveRef = useRef(true);
+  const unveiledRef = useRef(false);
+  const cssSettledRef = useRef(false);
+  const unveil = useCallback(() => {
+    if (!aliveRef.current || unveiledRef.current) return;
+    unveiledRef.current = true;
+    setLeaving(true);
+    doneRef.current();
+    window.setTimeout(() => { if (aliveRef.current) setGone(true); }, 950);
+  }, []);
+  const finish = useCallback(() => {
+    if (finishRef.current) return;
+    finishRef.current = true;
+    // Count-up complete (or skipped): only unveil once the main stylesheet is active, or after the safety timeout.
+    if (cssSettledRef.current) unveil();
+  }, [unveil]);
   const barRef = useRef<HTMLSpanElement>(null);
   const pctRef = useRef<HTMLSpanElement>(null);
   const wordRef = useRef<HTMLSpanElement>(null);
 
-  const finish = useCallback(() => {
-    if (finishRef.current) return;
-    finishRef.current = true;
-    setLeaving(true);
-    doneRef.current();
-    window.setTimeout(() => setGone(true), 950);
-  }, []);
+  // FOUC gate: begins at mount; settles when index-*.css is active (or errored) or after 3.5 s safety timeout.
+  useEffect(() => {
+    aliveRef.current = true;
+    const stop = onMainCssSettled(() => {
+      cssSettledRef.current = true;
+      if (finishRef.current) unveil();
+    }, 3500);
+    return () => {
+      aliveRef.current = false;
+      stop();
+    };
+  }, [unveil]);
 
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced) {
       finishRef.current = true;
-      setLeaving(true);
-      doneRef.current();
-      const t = window.setTimeout(() => setGone(true), 120);
-      return () => window.clearTimeout(t);
+      if (cssSettledRef.current) unveil();
+      return;
     }
     // Ref-driven progress: zero React re-renders during the count-up (the old version re-rendered
     // every frame while the main thread was also compiling shaders).
@@ -140,7 +160,7 @@ export function Preloader({ onDone }: { onDone: () => void }) {
       window.removeEventListener('keydown', skip);
       window.removeEventListener('pointerdown', skip);
     };
-  }, [finish, ui.preloader.words]);
+  }, [finish, unveil, ui.preloader.words]);
 
   if (gone) return null;
   return (

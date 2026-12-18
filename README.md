@@ -14,8 +14,6 @@ The 3D portfolio of **Midhat Nashar** — four interactive worlds, six deep-dive
 
 **[Explore the live site →](https://midhatn.github.io)** &nbsp;·&nbsp; [GitHub](https://github.com/midhatn) &nbsp;·&nbsp; [X](https://x.com/MidhatNashar) &nbsp;·&nbsp; [LinkedIn](https://www.linkedin.com/in/midhatnashar/)
 
-<img src="docs/screenshots/hero.png" alt="Bare Metal — hero section with a 3D delidded silicon chip" width="100%" />
-
 </div>
 
 ---
@@ -33,47 +31,22 @@ A hand-built, no-template 3D portfolio for **Midhat Nashar** — computer engine
 - **Craft details.** Custom cursor, film grain, preloader, Lenis smooth scroll, scroll progress, live Riyadh clock, scroll reveals, responsive down to 390px, `prefers-reduced-motion` support, WebGL fallbacks, semantic landmarks/ARIA, keyboard-operable tabs/terminal/menu.
 - **Bilingual, device-aware (EN / العربية).** The first visit serves Arabic to Arabic-language devices (`navigator.languages`, e.g. `ar-SA`, `ar-EG`) and English otherwise; a globe pill in the header — and a language row in the mobile menu — switches instantly without a reload. Arabic runs the full experience right-to-left: mirrored layouts, an RTL-mirrored WebGL exhibit camera, translated terminal/editorial/project copy, and a self-hosted calligraphic pairing of **Alexandria Variable** + **Aref Ruqaa**.
 
-## Screenshots
+## Visual tour
 
-| Hero | Stack |
-| --- | --- |
-| ![Hero](docs/screenshots/hero.png) | ![Stack](docs/screenshots/stack.png) |
-| **Selected Work** | **Archive** |
-| ![Work](docs/screenshots/work.png) | ![Archive](docs/screenshots/archive.png) |
-| **About** | **Contact** |
-| ![About](docs/screenshots/about.png) | ![Contact](docs/screenshots/contact.png) |
-
-<div align="center">
-<img src="docs/screenshots/mobile-hero.png" alt="Mobile hero" width="32%" />
-<img src="docs/screenshots/mobile-work.png" alt="Mobile project exhibit" width="32%" />
-<img src="docs/screenshots/mobile-about.png" alt="Mobile about" width="32%" />
-</div>
-
-### Arabic edition — العربية (RTL)
-
-| Hero | Stack |
-| --- | --- |
-| ![Arabic hero — BARE METAL, ذكاءٌ من السيليكون](docs/screenshots/ar-hero.png) | ![Arabic exploded stack](docs/screenshots/ar-stack.png) |
-| **Selected work — Harmony** | **Selected work — Quantum Metal Palace** |
-| ![Harmony in Arabic](docs/screenshots/ar-work-harmony.png) | ![Quantum Metal Palace in Arabic](docs/screenshots/ar-work-quantum.png) |
-| **Selected work — Erdős #415** | **Archive** |
-| ![Erdős #415 in Arabic](docs/screenshots/ar-work-erdos.png) | ![Arabic archive](docs/screenshots/ar-archive.png) |
-
-<div align="center">
-<img src="docs/screenshots/mobile-ar-hero.png" alt="Arabic mobile hero" width="32%" />
-<img src="docs/screenshots/mobile-ar-menu.png" alt="Arabic mobile menu with language switcher" width="32%" />
-<img src="docs/screenshots/mobile-ar-work-0.png" alt="Arabic mobile project exhibit" width="32%" />
-</div>
+Reference screenshots are intentionally kept out of this repository (they are listed in `.gitignore`) so the repo stays lean; older captures remain available in the git history of the bilingual release. The live site is the reference: **[midhatn.github.io](https://midhatn.github.io)** · Arabic: **[midhatn.github.io/?lang=ar](https://midhatn.github.io/?lang=ar)**.
 
 ### The six specimens
 
-| 01 · Harmony | 02 · voltasm | 03 · Phoenix |
+| # | Exhibit | What it shows |
 | --- | --- | --- |
-| ![Harmony](docs/screenshots/work-harmony.png) | ![voltasm](docs/screenshots/work-voltasm.png) | ![Phoenix](docs/screenshots/work-phoenix.png) |
-| **04 · Quantum Metal Palace** | **05 · Erdős #415** | **06 · Supercharged Shortest Paths** |
-| ![Quantum Metal Palace](docs/screenshots/work-quantum.png) | ![Erdős #415](docs/screenshots/work-erdos.png) | ![Shortest Paths](docs/screenshots/work-paths.png) |
+| 01 | Harmony | honeycomb NPU field + phone |
+| 02 | voltasm | twin V100 slabs + NVLink bridge |
+| 03 | Phoenix | 4×5 NPU tile lattice + audit shield |
+| 04 | Quantum Metal Palace | golden resonator meander + eigenmode palace |
+| 05 | Erdős #415 | Möbius proof ribbon + QED crystal |
+| 06 | Supercharged Shortest Paths | 3D graph + shortest-path pulse |
 
-*Each exhibit is a live procedural WebGL scene — no videos, no stock footage. The copy, self-measured metrics, tags and links are accessible DOM over the canvas.*
+*Each exhibit is a live procedural WebGL scene — no videos, no stock footage. The copy, self-measured metrics, tags and links are accessible DOM over the canvas. On devices without WebGL2 the hero and Work specimen fall back to styled CSS.*
 
 ## Stack
 
@@ -133,11 +106,11 @@ Then in the repo: **Settings → Pages → Source: GitHub Actions**. The next pu
 
 The site is engineered for weak phones, tablets, TV browsers and slow networks without giving up the 3D identity:
 
-- **First paint without JavaScript:** `index.html` carries an inline branded boot shell (~3.7 KB gzipped HTML) and sets `lang`, `dir` and the adaptive quality tier before first paint. The main CSS is preloaded asynchronously; the module bundle is deferred.
-- **Three.js off the critical path:** React + app code is ~105 KB gzip; Three.js (~153 KB gzip) and each scene/exhibit load as lazy chunks only when needed. The Work scene and exhibits are built when the section approaches the viewport.
+- **First paint without JavaScript:** `index.html` carries an inline branded boot shell (~3.7 KB gzipped HTML) and sets `lang`, `dir` and the adaptive quality tier before first paint. The main CSS is preloaded asynchronously; the module bundle is deferred. The preloader is gated on the stylesheet actually being active (`onload`/`onerror` flag + `document.styleSheets` check + 3.5 s safety timeout), so Slow 3G never unveils unstyled HTML.
+- **Three.js off the critical path:** React + app code is ~105 KB gzip; Three.js base `kit` (~148 KB gzip) loads lazily after boot. Post-processing (EffectComposer, UnrealBloomPass, OutputPass, RoomEnvironment, GradeShader) is a separate 6.25 KB gzip chunk imported only on high/balanced tiers — low tier never downloads or parses it. A lightweight WebGL2 check runs before any Three.js import: devices without WebGL2 download **0 KB of Three.js** and get the CSS hero/Work fallbacks. The Work scene and exhibits are built when the section approaches the viewport.
 - **Adaptive quality tiers** (`high` / `balanced` / `low`): DPR caps, MSAA/bloom, environment maps, texture sizes, particles, frame caps, Lenis smooth scroll, custom cursor and grain scale to the device. Auto mode also steps down when a runtime frame governor sees sustained slow frames. Force a tier with `?quality=low`, or type `quality auto|high|balanced|low` in the shell (Ctrl/⌘K).
 - **Reduced motion & no-WebGL fallbacks:** reduced-motion renders stills; devices without WebGL2 get the existing CSS hero/Work specimen fallbacks. No WebAssembly dependency, so Lockdown Mode/no-Wasm browsers are unaffected.
-- **Repeat visits:** a zero-dependency service worker (`sw.js`, generated at build) precaches the 14 hashed shell assets, serves `/assets/*` + fonts cache-first, navigations network-first with cache fallback, and prunes old `bm-*` caches on activate. It registers only after `window.load`.
+- **Repeat visits:** a zero-dependency service worker (`sw.js`, generated at build) eagerly precaches just six entries (`./`, `./index.html`, favicon, apple-touch-icon, main entry JS, main CSS). Only the two unhashed navigation entries use `cache: 'reload'`; hashed assets use default fetch caching so install reuses the HTTP cache instead of re-downloading them. `/assets/*` chunks and fonts are cached at runtime on first use (fonts only for the active language); navigations are network-first with cache fallback; old `bm-*` caches are pruned on activate. It registers only after `window.load`.
 - **Responsive:** phone portrait + landscape, tablets, laptops, 1080p/1440p/4K TVs and ultrawides, in English and Arabic/RTL. TV breakpoints scale root type/containers with height-aware hero clamps; short landscape phones get compact hero and Work panels.
 - **Compatibility:** shipped JS (including `sw.js`) is ES2017-clean (checked by `scripts/check-dist.mjs` in `npm run build`) for older Smart-TV browsers.
 - **Wasm Necessity Gate:** the repository had no WebAssembly and no hot CPU-bound arithmetic loop (the cost was GPU fill-rate and startup JS). Per the brief, the four-tier Wasm pipeline was deliberately **not** added; the pure-JS/WebGL path is the fallback. Details, measurements and research citations are in [docs/PERFORMANCE.md](docs/PERFORMANCE.md).

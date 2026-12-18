@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { clamp, createEnvironment, createPostFX, damp, disposeTree, smoothstep } from './kit';
+import { clamp, createGradientEnvironment, damp, disposeTree, smoothstep } from './kit';
 import { getGovernor, getQualityConfig } from '../perf/quality';
 import type { QualityConfig } from '../perf/quality';
-import type { PostFX } from './kit';
+import type { PostFX } from './postfx';
 import { projects } from '../data/projects';
 import type { Exhibit, ExhibitFactory } from './exhibits/types';
 
@@ -113,7 +113,7 @@ export class WorkScene {
     pointerY: 0,
   };
 
-  constructor(opts: WorkSceneOptions) {
+  private constructor(opts: WorkSceneOptions) {
     this.canvas = opts.canvas;
     this.wrapper = opts.wrapper;
     this.stage = opts.stage;
@@ -146,10 +146,6 @@ export class WorkScene {
     this.scene.background = new THREE.Color('#05080b');
     this.camera = new THREE.PerspectiveCamera(32, 1, 0.1, 80);
 
-    this.env = createEnvironment(this.renderer, this.q.tier);
-    this.scene.environment = this.env;
-    this.scene.environmentIntensity = 0.9;
-
     const ambient = new THREE.AmbientLight(0xffffff, 0.55);
     const key = new THREE.DirectionalLight(0xfff2e2, 2.3);
     key.position.set(4, 6, 7);
@@ -167,19 +163,6 @@ export class WorkScene {
       this.scene.add(holder);
       this.slots.push({ holder, exhibit: null, loading: false });
     });
-
-    this.postfx = this.q.postfx
-      ? createPostFX(this.renderer, this.scene, this.camera, {
-          bloom: 0.9,
-          radius: 0.55,
-          threshold: 0.55,
-          grain: 0.032,
-          vignette: 0.42,
-          aberration: 0.0014,
-          samples: this.q.msaa,
-        })
-      : null;
-    this.usePost = this.q.postfx && !!this.postfx;
 
     this.computeLayout();
 
@@ -214,6 +197,48 @@ export class WorkScene {
       this.mq = window.matchMedia('(prefers-reduced-motion: reduce)');
       this.mq.addEventListener?.('change', this.onReducedChange);
     }
+  }
+
+  /** Async factory: renderer/lights/listeners are built synchronously, then the post-processing
+      chunk is loaded only on high/balanced tiers. Low tier never downloads or parses it. */
+  static async create(opts: WorkSceneOptions): Promise<WorkScene> {
+    const instance = new WorkScene(opts);
+    const q = instance.q;
+    let fx: typeof import('./postfx') | null = null;
+    if (q.postfx) {
+      try {
+        fx = await import('./postfx');
+      } catch (err) {
+        console.warn('[WorkScene] post-processing chunk unavailable; using direct rendering.', err);
+      }
+    }
+    try {
+      instance.env = fx ? fx.createEnvironment(instance.renderer, q.tier) : createGradientEnvironment(instance.renderer);
+      instance.scene.environment = instance.env;
+      instance.scene.environmentIntensity = 0.9;
+    } catch (err) {
+      console.warn('[WorkScene] environment unavailable; continuing without an env map.', err);
+    }
+    if (fx) {
+      try {
+        instance.postfx = fx.createPostFX(instance.renderer, instance.scene, instance.camera, {
+          bloom: 0.9,
+          radius: 0.55,
+          threshold: 0.55,
+          grain: 0.032,
+          vignette: 0.42,
+          aberration: 0.0014,
+          samples: q.msaa,
+        });
+        instance.usePost = true;
+      } catch (err) {
+        console.warn('[WorkScene] post-processing init failed; using direct rendering.', err);
+        instance.postfx = null;
+        instance.usePost = false;
+      }
+    }
+    if (instance.postfx) instance.postfx.resize(instance.w, instance.h);
+    return instance;
   }
 
   /** Called by Work.tsx as the scroll position changes. */

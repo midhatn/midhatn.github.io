@@ -3,8 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { getGovernor, getQualityConfig } from '../perf/quality';
 import {
   clamp,
-  createEnvironment,
-  createPostFX,
+  createGradientEnvironment,
   damp,
   disposeTree,
   easeOutCubic,
@@ -15,8 +14,8 @@ import {
   mulberry32,
   radialTexture,
   smoothstep,
-  type PostFX,
 } from './kit';
+import type { PostFX } from './postfx';
 
 export interface CoreSceneHandle {
   toggleLid: () => boolean;
@@ -227,7 +226,7 @@ function makeLidTexture(size = 1024): THREE.CanvasTexture {
   });
 }
 
-export function createCoreScene(canvas: HTMLCanvasElement): CoreSceneHandle | null {
+export async function createCoreScene(canvas: HTMLCanvasElement): Promise<CoreSceneHandle | null> {
   const cfg0 = getQualityConfig();
   const TEX = cfg0.textureSize;
   let renderer: THREE.WebGLRenderer;
@@ -248,7 +247,16 @@ export function createCoreScene(canvas: HTMLCanvasElement): CoreSceneHandle | nu
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
   camera.position.set(0, 0.35, 9.3);
 
-  const env = createEnvironment(renderer, cfg0.tier);
+  // Only high/balanced tiers download the post-processing chunk; low renders directly with the cheap gradient env.
+  let fx: typeof import('./postfx') | null = null;
+  if (cfg0.postfx) {
+    try {
+      fx = await import('./postfx');
+    } catch (err) {
+      console.warn('[hero] post-processing chunk unavailable; using direct rendering.', err);
+    }
+  }
+  const env = fx ? fx.createEnvironment(renderer, cfg0.tier) : createGradientEnvironment(renderer);
   scene.environment = env;
 
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -509,8 +517,8 @@ export function createCoreScene(canvas: HTMLCanvasElement): CoreSceneHandle | nu
   floorRing.position.set(2.6, -0.66, 0.4);
   world.add(floorRing);
 
-  const post = cfg0.postfx
-    ? createPostFX(renderer, scene, camera, { bloom: 0.52, radius: 0.48, threshold: 0.74, grain: 0.04, vignette: 0.54, aberration: 0.0011, samples: cfg0.msaa })
+  const post: PostFX | null = fx
+    ? fx.createPostFX(renderer, scene, camera, { bloom: 0.52, radius: 0.48, threshold: 0.74, grain: 0.04, vignette: 0.54, aberration: 0.0011, samples: cfg0.msaa })
     : null;
 
   // ---------- state ----------

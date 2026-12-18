@@ -85,6 +85,29 @@ function probeSoftware(): boolean {
   }
 }
 
+let webgl2Cache: boolean | null = null;
+/** Lightweight WebGL2 availability probe, run BEFORE importing Three.js / scene chunks.
+    Three.js r187 requires WebGL2; if it is unavailable we skip all Three downloads and use CSS fallbacks. */
+export function hasWebGL(): boolean {
+  if (webgl2Cache !== null) return webgl2Cache;
+  if (typeof document === 'undefined') return true;
+  try {
+    const c = document.createElement('canvas');
+    const gl = c.getContext('webgl2', { failIfMajorPerformanceCaveat: false }) as WebGL2RenderingContext | null;
+    if (!gl) {
+      webgl2Cache = false;
+      return false;
+    }
+    const lose = gl.getExtension('WEBGL_lose_context');
+    if (lose) lose.loseContext();
+    webgl2Cache = true;
+    return true;
+  } catch {
+    webgl2Cache = false;
+    return false;
+  }
+}
+
 /** Heuristic used before any WebGL context exists (also mirrored in index.html for the first paint). */
 export function heuristicTier(): QualityTier {
   if (typeof window === 'undefined' || typeof navigator === 'undefined') return 'balanced';
@@ -109,6 +132,7 @@ function detectAutoTier(): QualityTier {
   const hint = (window as BootWin).__BM_QUALITY;
   if (isTier(hint) && hint === 'low') return 'low';
   if (prefersReduced()) return 'low';
+  if (!hasWebGL()) return 'low';
   if (probeSoftware()) return 'low';
   const t = heuristicTier();
   if (t === 'balanced') return 'balanced';
