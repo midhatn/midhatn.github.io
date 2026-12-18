@@ -263,24 +263,27 @@ export async function createCoreScene(canvas: HTMLCanvasElement): Promise<CoreSc
   const px = { x: 0, y: 0 };
   const current = { x: 0, y: 0 };
 
+  // RTL: the hero stage is mirrored horizontally while the chip counter-mirrors its own x scale,
+  // so its engraved textures (MN / BARE METAL / die markings) still read correctly.
+  let rtl = document.documentElement.dir === 'rtl';
+
   // ---------- lights ----------
   scene.add(new THREE.AmbientLight('#9cc9dc', 0.2));
   const key = new THREE.DirectionalLight('#fff1dc', 1.15);
   key.position.set(4.5, 7, 5.5);
-  scene.add(key);
   const rim = new THREE.DirectionalLight('#58c9ff', 0.85);
   rim.position.set(-6, 2.5, -4);
-  scene.add(rim);
   const cyanLight = new THREE.PointLight('#7fe9ff', 9, 8, 2);
   cyanLight.position.set(0, 1.1, 0.7);
-  scene.add(cyanLight);
   const goldLight = new THREE.PointLight('#ffc16b', 5, 9, 2);
   goldLight.position.set(2.7, 1.7, 2.4);
-  scene.add(goldLight);
 
   // ---------- world ----------
   const world = new THREE.Group();
+  world.scale.x = rtl ? -1 : 1;
   scene.add(world);
+  // Lights live inside the mirrored world so key/rim/point lights mirror consistently with the chip.
+  world.add(key, rim, cyanLight, goldLight);
 
   // background glows (facing camera)
   const bgGlow = makeGlow('#2f9fc4', 13, 0.26);
@@ -556,12 +559,12 @@ export async function createCoreScene(canvas: HTMLCanvasElement): Promise<CoreSc
       camera.fov = 34;
       camera.position.set(0, 0.35, 11.8);
       chip.position.set(0.62, 0.15, 0);
-      chip.scale.setScalar(0.6);
+      chip.scale.set(0.6 * (rtl ? -1 : 1), 0.6, 0.6);
     } else {
       camera.fov = 30;
       camera.position.set(0, 0.42, 11.7);
       chip.position.set(1.84, 0.06, 0);
-      chip.scale.setScalar(1);
+      chip.scale.set(rtl ? -1 : 1, 1, 1);
     }
     camera.updateProjectionMatrix();
     if (usePost && post) post.resize(width, height);
@@ -596,7 +599,8 @@ export async function createCoreScene(canvas: HTMLCanvasElement): Promise<CoreSc
     chip.rotation.x = 0.1 + current.y * 0.18 + (reduced ? 0 : Math.sin(t * 0.36 + 1) * 0.03);
     chip.rotation.z = -0.06 + current.x * 0.05;
     chip.position.y = (width < 820 ? 0.15 : 0.02) + bob + (1 - easeIntro) * -0.7;
-    chip.scale.setScalar((width < 820 ? 0.6 : 1) * (0.82 + 0.18 * easeIntro));
+    const cs = (width < 820 ? 0.6 : 1) * (0.82 + 0.18 * easeIntro);
+    chip.scale.set(rtl ? -cs : cs, cs, cs);
 
     // lid: open = floating above; closed = resting
     lidValue = damp(lidValue, lidOpen ? 1 : 0, reduced ? 20 : 3.2, dt);
@@ -628,7 +632,7 @@ export async function createCoreScene(canvas: HTMLCanvasElement): Promise<CoreSc
     const scroll = clamp(window.scrollY / Math.max(1, window.innerHeight));
     camera.position.z = (width < 820 ? 11.8 : 11.7) + scroll * 0.8;
     camera.position.y = (width < 820 ? 0.35 : 0.42) + scroll * 0.2;
-    camera.lookAt(0.15, 0.06, 0);
+    camera.lookAt(rtl ? -0.15 : 0.15, 0.06, 0);
     camera.updateProjectionMatrix();
 
     if (usePost && post) post.render(reduced ? 5.2 : t, dt);
@@ -698,6 +702,17 @@ export async function createCoreScene(canvas: HTMLCanvasElement): Promise<CoreSc
   };
   window.addEventListener('bm-quality-change', onQuality as EventListener);
 
+  function applyDirection() {
+    const next = document.documentElement.dir === 'rtl';
+    if (next === rtl) return;
+    rtl = next;
+    world.scale.x = rtl ? -1 : 1;
+    // Recompute chip counter-mirror scale and camera framing immediately (also redraws when reduced-motion paused).
+    layout();
+  }
+  const dirObserver = typeof MutationObserver !== 'undefined' ? new MutationObserver(applyDirection) : null;
+  dirObserver?.observe(document.documentElement, { attributes: true, attributeFilter: ['dir', 'lang'] });
+
   layout();
   start = performance.now();
   syncLoop();
@@ -712,6 +727,7 @@ export async function createCoreScene(canvas: HTMLCanvasElement): Promise<CoreSc
     dispose() {
       disposed = true;
       stopLoop();
+      dirObserver?.disconnect();
       ro.disconnect();
       io.disconnect();
       window.removeEventListener('pointermove', onPointer);

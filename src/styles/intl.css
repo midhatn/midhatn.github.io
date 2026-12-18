@@ -221,6 +221,13 @@ html[lang='ar'] .contact__status { font-size: 10px; }
   html[dir='rtl'] .contact-card:nth-child(1), html[dir='rtl'] .contact-card:nth-child(2), html[dir='rtl'] .contact-card:nth-child(4) { border-left: 1px solid var(--line); }
 }
 @media (max-width: 880px) {
+  /* RTL mobile: copy is right-aligned, the mirrored chip sits on the left. Keep the chip visible
+     on the left while a right-side scrim protects the readability of the Arabic title and lede. */
+  html[dir='rtl'] .hero__canvas::after {
+    background:
+      linear-gradient(180deg, rgba(5, 8, 11, 0.62) 0%, transparent 24%, transparent 56%, var(--ink) 94%),
+      linear-gradient(270deg, rgba(5, 8, 11, 0.88) 0%, rgba(5, 8, 11, 0.72) 38%, rgba(5, 8, 11, 0.26) 68%, transparent 100%);
+  }
   html[dir='rtl'] .hero__stat { border-right: 0; padding-right: 0; }
   html[dir='rtl'] .hero__stat:nth-child(n + 3) { border-top: 1px solid var(--line); padding-top: 11px; }
   html[dir='rtl'] .contact-card { border-left: 0; border-right: 0; }
