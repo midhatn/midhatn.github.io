@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { projects } from '../data/projects';
+import { useI18n } from '../i18n';
 import { WorkScene } from '../three/WorkScene';
 import styles from './Work.module.css';
 
@@ -9,19 +9,12 @@ type ScrollWindow = Window & {
   __lenis?: { scrollTo?: (target: number, opts?: unknown) => void };
 };
 
-const RAIL_LABELS: Record<string, string> = {
-  harmony: 'Harmony',
-  voltasm: 'voltasm',
-  phoenix: 'Phoenix',
-  quantum: 'Quantum',
-  erdos: 'Erdős',
-  paths: 'Paths',
-};
-
 const pad2 = (n: number) => String(n).padStart(2, '0');
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 export default function Work() {
+  const { ui, content, locale } = useI18n();
+  const projects = content.projects;
   const rootRef = useRef<HTMLDivElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -180,7 +173,7 @@ export default function Work() {
       }
       if (opts.hash !== false) {
         try {
-          history.replaceState(null, '', '#project-' + projects[i].id);
+          history.replaceState(null, '', window.location.pathname + window.location.search + '#project-' + projects[i].id);
         } catch {
           /* noop */
         }
@@ -245,7 +238,10 @@ export default function Work() {
       const vh = window.innerHeight || 800;
       if (!(r.top <= 2 && r.bottom >= vh - 2)) return;
       const cur = viewRef.current.active;
-      const next = Math.max(0, Math.min(projects.length - 1, cur + (e.key === 'ArrowRight' ? 1 : -1)));
+      // Follow the reading direction: in RTL, ArrowLeft advances to the next specimen.
+      const rtl = document.documentElement.dir === 'rtl';
+      const step = e.key === 'ArrowRight' ? 1 : -1;
+      const next = Math.max(0, Math.min(projects.length - 1, cur + step * (rtl ? -1 : 1)));
       if (next === cur) return;
       e.preventDefault();
       jump(next, { hash: true });
@@ -297,6 +293,10 @@ export default function Work() {
     };
   }, []);
 
+  useEffect(() => {
+    sceneRef.current?.refreshDirection?.();
+  }, [locale]);
+
   const handleRail = useCallback((index: number) => {
     jumpRef.current(index, { hash: true });
   }, []);
@@ -307,54 +307,45 @@ export default function Work() {
         <div className={styles.introBackdrop} aria-hidden="true" />
         <div className={styles.introGrid} aria-hidden="true" />
         <div className={styles.introMark} aria-hidden="true">
-          <span className={styles.introMarkText}>SPECIMENS</span>
+          <span className={styles.introMarkText}>{ui.work.markLeft}</span>
           <span className={styles.introMarkRule} />
-          <span className={styles.introMarkText}>02 / 06</span>
+          <span className={styles.introMarkText}>{ui.work.markRight}</span>
         </div>
         <div className={'container ' + styles.introInner}>
           <div className={styles.introCopy}>
             <p className="eyebrow" data-reveal>
-              02 / Selected work
+              {ui.work.eyebrow}
             </p>
             <h2 id="work-heading" className={styles.title} data-reveal style={{ '--reveal-delay': '80ms' } as CSSProperties}>
-              <span className={styles.titleLine}>Six builds</span>
-              <span className={styles.titleLine + ' ' + styles.titleAccent}>from the bottom up.</span>
+              <span className={styles.titleLine}>{ui.work.titleLead}</span>
+              <span className={styles.titleLine + ' ' + styles.titleAccent}>{ui.work.titleAccent}</span>
             </h2>
-            <p className={styles.lede} data-reveal style={{ '--reveal-delay': '160ms' } as CSSProperties}>
-              I build from the silicon up, so these six problems all live close to the metal: a 55.48B-parameter model
-              on a phone NPU, an LLM engine in raw assembly, post-quantum crypto on a laptop NPU, an electromagnetic
-              solver for quantum chips, a zero-sorry Lean proof, and a CPU graph engine built to race a GPU. Walk the
-              specimens below with scroll — or drag one to turn it under the light.
-            </p>
+            <p className={styles.lede} data-reveal style={{ '--reveal-delay': '160ms' } as CSSProperties}>{ui.work.lede}</p>
             <div className={styles.footnoteRow} data-reveal style={{ '--reveal-delay': '220ms' } as CSSProperties}>
               <span className={styles.footnoteMark} aria-hidden="true">
                 ※
               </span>
-              <p className={styles.footnote}>
-                Figures are quoted from each project&rsquo;s public README; benchmarks are author-measured
-                (self-reported) and not independently reproduced. 3D specimens are procedural illustrations, not
-                solver output.
-              </p>
+              <p className={styles.footnote}>{ui.work.footnote}</p>
             </div>
             <div className={styles.hint} data-reveal style={{ '--reveal-delay': '280ms' } as CSSProperties}>
               <span className={styles.hintIcon} aria-hidden="true">
                 <span className={styles.hintArrow}>↓</span>
               </span>
-              <span>Scroll to inspect</span>
+              <span>{ui.work.hintScroll}</span>
               <span className={styles.hintSlash} aria-hidden="true">
                 /
               </span>
               <span className={styles.hintIcon} aria-hidden="true">
                 <span className={styles.hintDrag}>↔</span>
               </span>
-              <span>Drag a specimen</span>
+              <span>{ui.work.hintDrag}</span>
             </div>
           </div>
 
-          <aside className={styles.index} aria-label="Project index">
+          <aside className={styles.index} aria-label={ui.work.indexAria}>
             <div className={styles.indexHead} data-reveal style={{ '--reveal-delay': '120ms' } as CSSProperties}>
-              <span>Index</span>
-              <span className={styles.indexHeadDim}>Six specimens · 2026</span>
+              <span>{ui.work.index}</span>
+              <span className={styles.indexHeadDim}>{ui.work.indexDim}</span>
             </div>
             <ol className={styles.indexList}>
               {projects.map((p, i) => (
@@ -380,7 +371,7 @@ export default function Work() {
             </ol>
             <p className={styles.indexFoot} data-reveal style={{ '--reveal-delay': '520ms' } as CSSProperties}>
               <span className={styles.indexFootDot} aria-hidden="true" />
-              Every specimen is generated live in WebGL — no video, no stock footage.
+              {ui.work.indexFoot}
             </p>
           </aside>
         </div>
@@ -392,7 +383,7 @@ export default function Work() {
           data-active={view.active}
           data-exhibit={activeProject.exhibit}
           data-webgl={failed ? 'failed' : 'ok'}
-          aria-label="Six selected project specimens"
+          aria-label={ui.work.stageAria}
           style={{ '--accent': activeProject.accent } as CSSProperties}
         >
           <canvas ref={canvasRef} className={styles.canvas} aria-hidden="true" />
@@ -405,9 +396,9 @@ export default function Work() {
             <div className={styles.fallbackHex} style={{ color: activeProject.accent }} />
             <div className={styles.fallbackNum}>{activeProject.index}</div>
             <div className={styles.fallbackText}>
-              <span className={styles.fallbackLabel}>3D SPECIMEN OFFLINE</span>
+              <span className={styles.fallbackLabel}>{ui.work.fallbackLabel}</span>
               <span className={styles.fallbackNote}>
-                WebGL could not start on this device. The full specimen notes are still right here.
+                {ui.work.fallbackNote}
               </span>
             </div>
           </div>
@@ -417,10 +408,10 @@ export default function Work() {
 
           <header className={styles.hud} aria-hidden="true">
             <div className={styles.hudLeft}>
-              <span className={styles.hudSection}>02 / Selected work</span>
+              <span className={styles.hudSection}>{ui.work.hudSection}</span>
               <span className={styles.hudDivider} />
               <span className={styles.hudCount}>
-                Specimen <span className={styles.hudCountNum}>{pad2(view.active + 1)}</span> / 06
+                {ui.work.hudSpecimen} <span className={styles.hudCountNum}>{pad2(view.active + 1)}</span> / 06
               </span>
             </div>
             <div className={styles.artifact} key={activeProject.id}>
@@ -431,7 +422,7 @@ export default function Work() {
                 />
                 {activeProject.artifactLabel}
               </span>
-              <span className={styles.artifactSub}>{activeProject.artifactSub}</span>
+              <span className={styles.artifactSub} dir="auto">{activeProject.artifactSub}</span>
             </div>
           </header>
           <div className={styles.panels}>
@@ -462,12 +453,12 @@ export default function Work() {
                       </div>
                       <span className={styles.headLayer}>
                         <span className={styles.layerDot} aria-hidden="true" />
-                        {p.stackLayer}
+                        {ui.layerShort[p.stackLayer as keyof typeof ui.layerShort] ?? p.stackLayer}
                       </span>
                     </div>
                     <h3 className={styles.title} id={'work-title-' + p.id} data-stagger style={{ '--d': '90ms' } as CSSProperties}>
                       <span className={styles.titleName}>{p.name}</span>
-                      <span className={styles.titleAccent}>{p.nameAccent}</span>
+                      <span className={styles.titleAccent + (locale === 'ar' && p.id === 'quantum' ? ' latin-serif' : '')}>{p.nameAccent}</span>
                     </h3>
                     <p className={styles.hook} data-stagger style={{ '--d': '140ms' } as CSSProperties}>
                       {p.hook}
@@ -478,7 +469,7 @@ export default function Work() {
                     <ul className={styles.metrics} data-stagger style={{ '--d': '240ms' } as CSSProperties}>
                       {p.metrics.map((m) => (
                         <li key={m.label} className={styles.metric}>
-                          <span className={styles.metricValue}>{m.value}</span>
+                          <bdi className={styles.metricValue}>{m.value}</bdi>
                           <span className={styles.metricLabel}>{m.label}</span>
                         </li>
                       ))}
@@ -514,7 +505,7 @@ export default function Work() {
           </div>
 
           <div className={styles.railWrap}>
-            <nav className={styles.rail} aria-label="Project specimens">
+            <nav className={styles.rail} aria-label={ui.work.railAria}>
               {projects.map((p, i) => {
                 const isActive = i === view.active;
                 const fill = isActive ? Math.round(clamp01(view.local) * 100) : i < view.active ? 100 : 0;
@@ -525,7 +516,7 @@ export default function Work() {
                     className={styles.railBtn}
                     data-rail={p.id}
                     data-current={isActive ? 'true' : 'false'}
-                    aria-label={'Inspect ' + p.name + ': ' + p.hook}
+                    aria-label={ui.work.inspect + ' ' + p.name + ': ' + p.hook}
                     aria-current={isActive ? 'true' : undefined}
                     onClick={() => handleRail(i)}
                     style={{ '--seg-accent': p.accent } as CSSProperties}
@@ -535,7 +526,7 @@ export default function Work() {
                     </span>
                     <span className={styles.railLabel}>
                       <span className={styles.railNo}>{p.index}</span>
-                      <span className={styles.railName}>{RAIL_LABELS[p.id] ?? p.name}</span>
+                      <span className={styles.railName}>{ui.work.railLabels[p.id as keyof typeof ui.work.railLabels] ?? p.name}</span>
                     </span>
                   </button>
                 );
@@ -544,7 +535,7 @@ export default function Work() {
           </div>
 
           <p className={styles.srOnly} aria-live="polite">
-            Specimen {pad2(view.active + 1)} of 06: {activeProject.name} — {activeProject.category}
+            {ui.work.srPrefix} {pad2(view.active + 1)} {ui.work.of} 06: {activeProject.name} — {activeProject.category}
           </p>
         </div>
       </div>

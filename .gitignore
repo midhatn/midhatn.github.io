@@ -8,3 +8,7 @@ dist/
 # the public summary lives in docs/RESEARCH.md.
 research/
 DESIGN_BRIEF.md
+
+# Working session docs (internal)
+PLAN.md
+NOTES.md

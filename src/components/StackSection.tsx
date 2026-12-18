@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import { Icon } from './Chrome';
-import { stackLayers } from '../data/projects';
+import { useI18n } from '../i18n';
 
 export default function StackSection() {
+  const { ui, content } = useI18n();
+  const stackLayers = content.stackLayers;
   const [active, setActive] = useState(1);
   const [orbit, setOrbit] = useState({ rx: -16, ry: -27 });
   const [dragging, setDragging] = useState(false);
@@ -30,10 +32,10 @@ export default function StackSection() {
       <div className="stack__backdrop" aria-hidden="true"><span /><span /><span /></div>
       <div className="container stack__grid">
         <div className="stack__copy">
-          <p className="eyebrow eyebrow--gold" data-reveal>01 / The Stack</p>
-          <h2 id="stack-title" className="display-h2" data-reveal>Most engineers pick a layer. <em className="serif gold">I kept digging.</em></h2>
-          <p className="section-lede" data-reveal>The interesting problems live at the seams — where a Keccak permutation meets an NPU, where an LLM meets a phone&apos;s memory bus, where a theorem meets a kernel. Five layers, one throughline: understand what is really happening underneath.</p>
-          <div className="stack__layers" role="tablist" aria-label="Layers of the stack" data-reveal>
+          <p className="eyebrow eyebrow--gold" data-reveal>{ui.stack.eyebrow}</p>
+          <h2 id="stack-title" className="display-h2" data-reveal>{ui.stack.headingLead} <em className="serif gold">{ui.stack.headingAccent}</em></h2>
+          <p className="section-lede" data-reveal>{ui.stack.lede}</p>
+          <div className="stack__layers" role="tablist" aria-label={ui.stack.tabsAria} data-reveal>
             {stackLayers.map((l, i) => {
               const isActive = i === active;
               return (
@@ -67,7 +69,7 @@ export default function StackSection() {
             onPointerUp={up}
             onPointerCancel={up}
             style={{ '--rx': orbit.rx + 'deg', '--ry': orbit.ry + 'deg', '--accent': layer.accent } as CSSProperties}
-            aria-label="Interactive exploded view of five wafer layers. Drag to orbit, or use the layer tabs on the left."
+            aria-label={ui.stack.stageAria}
             role="img"
           >
             <div className="stack-stage__glow" aria-hidden="true" />
@@ -95,8 +97,8 @@ export default function StackSection() {
                       <span className="stack-plate__sub">{l.name}</span>
                     </div>
                     <div className="stack-plate__base">
-                      <span>LAYER {l.no} / 05</span>
-                      <span>{isActive ? '● SELECTED' : 'STANDBY'}</span>
+                      <span>{ui.stack.plateLayer} {l.no} / 05</span>
+                      <span>{isActive ? ui.stack.selected : ui.stack.standby}</span>
                       <span>MN—26</span>
                     </div>
                     <span className="stack-plate__scan" />
@@ -105,16 +107,16 @@ export default function StackSection() {
               })}
             </div>
             <div className="stack-stage__labels" aria-hidden="true">
-              <span className="stack-stage__label stack-stage__label--a">[ DRAG TO ORBIT ]</span>
-              <span className="stack-stage__label stack-stage__label--b">EXPLODED VIEW · 5 LAYERS · REV 26</span>
-              <span className="stack-stage__label stack-stage__label--c">SCALE 1:1 · SILICON / SOFTWARE</span>
+              <span className="stack-stage__label stack-stage__label--a">{ui.stack.stageDrag}</span>
+              <span className="stack-stage__label stack-stage__label--b">{ui.stack.stageMeta}</span>
+              <span className="stack-stage__label stack-stage__label--c">{ui.stack.stageScale}</span>
             </div>
             <span className="stack-stage__corner stack-stage__corner--tl" aria-hidden="true" />
             <span className="stack-stage__corner stack-stage__corner--br" aria-hidden="true" />
           </div>
           <div className="stack__caption">
-            <span><i style={{ background: layer.accent }} /> LAYER {layer.no} — {layer.name.toUpperCase()}</span>
-            <button className="stack__reset" onClick={() => setOrbit({ rx: -16, ry: -27 })}>Reset view</button>
+            <span><i style={{ background: layer.accent }} /> {ui.stack.captionPrefix} {layer.no} — {layer.name.toUpperCase()}</span>
+            <button className="stack__reset" onClick={() => setOrbit({ rx: -16, ry: -27 })}>{ui.stack.reset}</button>
           </div>
         </div>
       </div>

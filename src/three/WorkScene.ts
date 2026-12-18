@@ -397,13 +397,19 @@ export class WorkScene {
       cam.lookAt(0, 0.55, 0);
       const baseFy = 0.5 + 0.55 / (2 * z * TAN16);
       const targetFy = 0.515;
-      cam.setViewOffset(w, h, -0.21 * w, (baseFy - targetFy) * h, w, h);
+      const mirror = document.documentElement.dir === 'rtl' ? 1 : -1;
+      cam.setViewOffset(w, h, mirror * 0.21 * w, (baseFy - targetFy) * h, w, h);
       this.baseScale = clamp((0.9 * aspect) / 1.6, 0.7, 0.9);
       this.cameraBaseY = 0.55;
     }
     cam.updateProjectionMatrix();
     this.dirty = true;
   };
+
+  /** Re-run layout when the page direction (LTR/RTL) or locale changes. */
+  refreshDirection() {
+    this.computeLayout();
+  }
 
   private onResize = () => {
     this.computeLayout();

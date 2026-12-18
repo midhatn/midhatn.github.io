@@ -1375,6 +1375,12 @@
   }
 }
 
+/* Arabic mobile: long unit values (e.g. 7.46 Msps) must not collide with the next metric column */
+@media (max-width: 860px) {
+  :global(html[lang='ar']) .metricValue { font-size: clamp(0.98rem, 4.1vw, 1.12rem); }
+  :global(html[lang='ar']) .metricLabel { font-size: 8px; line-height: 1.5; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hintArrow,
   .hintDrag,
@@ -1395,4 +1401,132 @@
   .railLabel { justify-content: center !important; gap: 0 !important; }
   .railNo { font-size: 9px !important; }
   .railWrap { padding-inline: 6px !important; }
+}
+
+
+/* ============================================================
+   Arabic / RTL overrides (added for the bilingual release)
+   ============================================================ */
+:global(html[lang='ar']) .introCopy .title {
+  font-size: clamp(2.45rem, 5.3vw, 5.5rem);
+  line-height: 1.16;
+}
+:global(html[lang='ar']) .introCopy .titleAccent {
+  font-family: var(--font-serif);
+  font-style: normal;
+  font-weight: 700;
+  font-size: 1.05em;
+  line-height: 1.2;
+}
+:global(html[lang='ar']) .panel .title {
+  font-size: clamp(1.95rem, 3.05vw, 3rem);
+  line-height: 1.1;
+  row-gap: 0.08em;
+  column-gap: 0.2em;
+  margin-bottom: clamp(10px, 1.6vh, 16px);
+}
+:global(html[lang='ar']) .panel .titleAccent {
+  font-family: var(--font-serif);
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1.24;
+  font-size: 1.06em;
+  padding-right: 0.04em;
+  padding-bottom: 0.08em;
+}
+:global(html[lang='ar']) .panel .titleName {
+  font-family: 'Archivo Variable', 'Archivo', sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.035em !important;
+}
+:global(html[lang='ar']) .hook {
+  font-size: clamp(1.06rem, 1.42vw, 1.36rem);
+  line-height: 1.6;
+  max-width: 38ch;
+  margin-bottom: clamp(10px, 1.6vh, 15px);
+}
+:global(html[lang='ar']) .desc {
+  font-size: clamp(0.88rem, 0.98vw, 0.96rem);
+  line-height: 1.88;
+  max-width: 56ch;
+  margin-bottom: clamp(12px, 1.8vh, 18px);
+}
+:global(html[lang='ar']) .headLayer {
+  font-size: 9px;
+}
+:global(html[lang='ar']) .bigIndex { font-family: 'Archivo Variable', sans-serif; }
+:global(html[lang='ar']) .titleAccent { padding-right: 0.04em; }
+:global(html[lang='ar']) .footnote,
+:global(html[lang='ar']) .lede { line-height: 1.95; }
+:global(html[lang='ar']) .footnote { font-size: 10.5px; }
+:global(html[lang='ar']) .hint { font-size: 9.5px; }
+:global(html[lang='ar']) .rowCat { font-size: 9.5px; }
+:global(html[lang='ar']) .indexFoot { font-size: 10px; line-height: 1.8; }
+:global(html[lang='ar']) .footnoteRow { max-width: 58ch; }
+:global(html[lang='ar']) .metricLabel { font-size: 9.5px; line-height: 1.65; }
+:global(html[lang='ar']) .tag { font-size: 9.5px; padding: 7px 11px; }
+:global(html[lang='ar']) .link { font-size: 10.5px; }
+:global(html[lang='ar']) .cat { font-size: 10px; }
+:global(html[lang='ar']) .fig { font-size: 10px; }
+:global(html[lang='ar']) .headMeta { gap: 5px; }
+:global(html[lang='ar']) .hudLeft { font-size: 9.5px; }
+:global(html[lang='ar']) .artifactLabel { font-size: 10px; }
+:global(html[lang='ar']) .artifactSub { font-size: 9px; line-height: 1.7; }
+:global(html[lang='ar']) .railName { font-size: 10px; }
+:global(html[lang='ar']) .railNo { font-size: 9px; }
+:global(html[lang='ar']) .fallbackNote { font-size: 11px; line-height: 1.7; }
+:global(html[lang='ar']) .titleLine { line-height: 1.1; }
+:global(html[lang='ar']) .titleAccent { font-family: var(--font-serif); font-style: normal; font-weight: 700; }
+
+/* RTL mirroring of the Work stage */
+:global(html[dir='rtl']) .introMarkText:last-child { margin-left: 0; margin-right: auto; }
+:global(html[dir='rtl']) .introBackdrop {
+  background:
+    radial-gradient(72% 90% at 16% 0%, rgba(244, 199, 123, 0.09), transparent 62%),
+    radial-gradient(62% 80% at 94% 8%, rgba(127, 233, 255, 0.075), transparent 64%),
+    linear-gradient(180deg, var(--ink-2) 0%, var(--ink) 68%);
+}
+:global(html[dir='rtl']) .introGrid {
+  -webkit-mask-image: radial-gradient(ellipse 82% 86% at 32% 18%, #000 0%, transparent 72%);
+  mask-image: radial-gradient(ellipse 82% 86% at 32% 18%, #000 0%, transparent 72%);
+}
+:global(html[dir='rtl']) .scrim {
+  background:
+    linear-gradient(
+      270deg,
+      rgba(5, 8, 11, 0.97) 0%,
+      rgba(5, 8, 11, 0.95) 24%,
+      rgba(5, 8, 11, 0.86) 37%,
+      rgba(5, 8, 11, 0.46) 46%,
+      rgba(5, 8, 11, 0) 56%
+    ),
+    linear-gradient(180deg, rgba(5, 8, 11, 0.96) 0%, rgba(5, 8, 11, 0.6) 8%, rgba(5, 8, 11, 0) 18%),
+    linear-gradient(0deg, rgba(5, 8, 11, 0.97) 0%, rgba(5, 8, 11, 0.78) 8%, rgba(5, 8, 11, 0) 21%);
+}
+:global(html[dir='rtl']) .stage[data-webgl='failed'] .scrim {
+  background:
+    linear-gradient(270deg, rgba(5, 8, 11, 0.92) 0%, rgba(5, 8, 11, 0.7) 42%, rgba(5, 8, 11, 0.25) 100%),
+    linear-gradient(180deg, rgba(5, 8, 11, 0.94) 0%, rgba(5, 8, 11, 0) 18%),
+    linear-gradient(0deg, rgba(5, 8, 11, 0.97) 0%, rgba(5, 8, 11, 0) 22%);
+}
+:global(html[dir='rtl']) .panel { left: auto; right: var(--pad-x); }
+:global(html[dir='rtl']) .panelInner::before { left: auto; right: -22px; }
+:global(html[dir='rtl']) .fallbackHex { right: auto; left: 6%; }
+:global(html[dir='rtl']) .fallbackNum { right: auto; left: 7%; }
+:global(html[dir='rtl']) .railBtn { text-align: right; }
+:global(html[dir='rtl']) .artifact { text-align: left; }
+:global(html[dir='rtl']) .hudLeft { flex-direction: row; }
+:global(html[lang='ar']) .panelInner::before { opacity: 0.45; }
+
+@media (max-width: 860px) {
+  :global(html[lang='ar']) .introCopy .title { font-size: clamp(2.2rem, 10.4vw, 3.8rem); line-height: 1.18; }
+  :global(html[lang='ar']) .introCopy .titleAccent { font-size: 1.02em; line-height: 1.24; }
+  :global(html[lang='ar']) .panel .title { font-size: clamp(1.75rem, 8.2vw, 2.5rem); line-height: 1.12; }
+  :global(html[lang='ar']) .panel .titleAccent { line-height: 1.26; }
+  :global(html[lang='ar']) .hook { font-size: 1.02rem; line-height: 1.6; }
+  :global(html[lang='ar']) .desc { font-size: 0.83rem; line-height: 1.8; }
+  :global(html[dir='rtl']) .panel { left: auto; right: var(--pad-x); }
+  :global(html[lang='ar']) .footnote { font-size: 10px; line-height: 1.85; }
+  :global(html[lang='ar']) .metricLabel { font-size: 8.5px; }
+  :global(html[lang='ar']) .railNo { font-size: 9px; }
 }

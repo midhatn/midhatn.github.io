@@ -1,0 +1,252 @@
+/* ============================================================
+   BARE METAL — internationalisation: language switcher, Arabic
+   typography (Alexandria + Aref Ruqaa), and RTL layout mirroring.
+   ============================================================ */
+
+/* ---------- language switcher ---------- */
+.lang { position: relative; flex: none; }
+.lang__btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 10px;
+  border-radius: 999px; border: 1px solid var(--line-2); background: rgba(241, 237, 228, 0.03);
+  color: var(--bone); font-family: var(--font-mono); font-size: 9px; font-weight: 500;
+  letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer;
+  transition: border-color 0.35s, color 0.35s, background 0.35s;
+}
+.lang__btn:hover, .lang__btn[aria-expanded='true'] { border-color: var(--gold); color: var(--gold); background: rgba(244, 199, 123, 0.07); }
+.lang__btn svg { flex: none; }
+.lang__code { font-variant-numeric: tabular-nums; }
+.lang__menu {
+  position: absolute; top: calc(100% + 10px); inset-inline-end: 0; z-index: 80; min-width: 196px;
+  padding: 6px; border-radius: 14px; border: 1px solid var(--line-2);
+  background: rgba(7, 11, 15, 0.97); box-shadow: 0 26px 70px rgba(0, 0, 0, 0.6), 0 0 50px rgba(127, 233, 255, 0.07);
+  backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+  animation: lang-in 0.28s var(--ease-out) both;
+}
+@keyframes lang-in { from { opacity: 0; transform: translateY(-7px) scale(0.98); } to { opacity: 1; transform: none; } }
+.lang__opt {
+  width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 10px;
+  border: 0; border-radius: 9px; background: transparent; color: var(--bone-2); cursor: pointer;
+  text-align: left; transition: background 0.25s, color 0.25s;
+}
+html[dir='rtl'] .lang__opt { text-align: right; }
+.lang__opt:hover { background: rgba(241, 237, 228, 0.06); color: var(--bone); }
+.lang__opt.is-active { background: rgba(244, 199, 123, 0.1); color: var(--bone); }
+.lang__native { flex: 1; font-family: var(--font-sans); font-size: 13px; font-weight: 600; letter-spacing: 0; }
+.lang__native[lang='ar'] { font-family: 'Alexandria Variable', 'Alexandria', sans-serif; font-size: 13.5px; }
+.lang__optcode { font-family: var(--font-mono); font-size: 8px; letter-spacing: 0.14em; color: var(--muted); }
+.lang__opt svg { color: var(--gold); flex: none; }
+
+.mmenu__lang { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.mmenu__langlabel { display: inline-flex; align-items: center; gap: 7px; font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.mmenu__langbtns { display: flex; gap: 6px; }
+.mmenu__langbtns button {
+  height: 34px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--line-2);
+  background: transparent; color: var(--bone-2); font-family: var(--font-sans); font-size: 12.5px;
+  font-weight: 600; letter-spacing: 0; cursor: pointer; transition: all 0.3s;
+}
+.mmenu__langbtns button.is-active { background: var(--gold); border-color: var(--gold); color: var(--ink); }
+
+/* ---------- Arabic typography ---------- */
+html[lang='ar'] {
+  --font-sans: 'Archivo Variable', 'Alexandria Variable', 'Alexandria', system-ui, sans-serif;
+  --font-serif: 'Aref Ruqaa', 'Instrument Serif', Georgia, serif;
+  --font-mono: 'JetBrains Mono Variable', 'Alexandria Variable', ui-monospace, monospace;
+}
+html[lang='ar'] * { letter-spacing: 0 !important; }
+html[lang='ar'] body { line-height: 1.7; }
+html[lang='ar'] .brand-latin, html[lang='ar'] .brand-latin * { letter-spacing: -0.055em !important; }
+html[lang='ar'] .serif, html[lang='ar'] em { font-style: normal !important; font-weight: 700 !important; }
+html[lang='ar'] .latin-serif {
+  font-family: 'Instrument Serif', Georgia, serif !important;
+  font-style: italic !important;
+  font-weight: 400 !important;
+  letter-spacing: -0.02em !important;
+}
+/* Latin brand and project names keep their display cut while Arabic glyphs fall back to Alexandria */
+html[lang='ar'] .brand-latin { font-family: 'Archivo Variable', 'Archivo', sans-serif !important; }
+
+/* ---------- RTL: shared top bar, ticker, preloader ---------- */
+.ticker { direction: ltr; }
+html[dir='rtl'] .preloader__title .serif { font-size: 1.08em; }
+html[lang='ar'] .preloader__title { font-size: clamp(1.7rem, 3.9vw, 3.3rem); }
+html[lang='ar'] .preloader__title .serif { font-size: 1.02em; }
+
+/* ---------- RTL: hero ---------- */
+html[dir='rtl'] .hero__vignette {
+  background: linear-gradient(270deg, rgba(5, 8, 11, 0.92) 0%, rgba(5, 8, 11, 0.68) 30%, rgba(5, 8, 11, 0.12) 56%, transparent 72%);
+}
+html[dir='rtl'] .hero__canvas::after {
+  background:
+    linear-gradient(180deg, rgba(5, 8, 11, 0.62) 0%, transparent 24%, transparent 68%, var(--ink) 100%),
+    radial-gradient(60% 70% at 28% 46%, transparent 42%, rgba(5, 8, 11, 0.34) 100%);
+}
+html[dir='rtl'] .hero__fig { right: auto; left: clamp(10px, 1.6vw, 22px); }
+html[dir='rtl'] .hero__delid-wrap { right: auto; left: clamp(8px, 3vw, 40px); }
+html[dir='rtl'] .hero__delid-line { background: linear-gradient(270deg, transparent, var(--line-3)); }
+html[dir='rtl'] .hero__line--serif > span { margin-left: 0; margin-right: 0; }
+/* The Arabic accent is an inline-block inside the 183px display line: reset the
+   parent font-size so the line box hugs the Ruqaa glyphs instead of inheriting
+   the giant strut + 0.34em padding (which made the hero taller than a viewport). */
+html[lang='ar'] .hero__line--serif { font-size: 1rem; line-height: 1; padding-bottom: 0.15rem; margin-bottom: 0; margin-top: 0.1rem; }
+html[lang='ar'] .hero__line--serif .serif { font-size: clamp(2.7rem, 6.2vw, 6.9rem); line-height: 1.45; padding-inline: 0.04em; }
+html[lang='ar'] .hero__lede { font-size: clamp(14px, 1.08vw, 15.5px); line-height: 1.88; max-width: 600px; }
+html[lang='ar'] .hero__actions { margin-top: clamp(18px, 2.6vh, 28px); }
+html[lang='ar'] .hero__eyebrow { font-size: 11px; }
+html[lang='ar'] .hero__fig { font-size: 10px; }
+html[lang='ar'] .hero__stat-label { font-size: 9.5px; line-height: 1.7; max-width: 24ch; }
+html[lang='ar'] .hero__stat-no { display: none; }
+html[dir='rtl'] .hero__stat { border-left: 0; border-right: 1px solid var(--line); padding-left: 0; padding-right: clamp(12px, 1.4vw, 20px); }
+html[dir='rtl'] .hero__stat:first-child { border-right: 0; padding-right: 0; }
+html[dir='rtl'] .hero__stat-no { right: auto; left: 4px; }
+html[lang='ar'] .hero__delid { font-size: 10px; min-height: 38px; }
+html[lang='ar'] .hero__scroll { font-size: 9px; }
+html[dir='rtl'] .hero__scroll i::after { left: auto; right: 0; }
+
+/* ---------- RTL: stack ---------- */
+html[dir='rtl'] .stack__backdrop span:nth-child(1) { right: auto; left: -8%; }
+html[dir='rtl'] .stack__backdrop span:nth-child(2) { left: auto; right: -14%; }
+html[dir='rtl'] .stack__backdrop span:nth-child(3) { -webkit-mask-image: radial-gradient(ellipse 72% 72% at 34% 48%, #000, transparent 76%); mask-image: radial-gradient(ellipse 72% 72% at 34% 48%, #000, transparent 76%); }
+html[dir='rtl'] .stack-stage__glow { background: radial-gradient(ellipse 46% 42% at 46% 50%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 68%); }
+html[dir='rtl'] .stack-stage__grid { background-image: radial-gradient(circle at 46% 48%, rgba(127, 233, 255, 0.16) 1px, transparent 1.5px); -webkit-mask-image: radial-gradient(ellipse 58% 55% at 46% 48%, #000 10%, transparent 74%); mask-image: radial-gradient(ellipse 58% 55% at 46% 48%, #000 10%, transparent 74%); }
+html[dir='rtl'] .stack-stage__label--a { left: auto; right: 2%; }
+html[dir='rtl'] .stack-stage__label--b { right: auto; left: 2%; }
+html[dir='rtl'] .stack-stage__label--c { left: auto; right: 2%; }
+html[dir='rtl'] .stack-stage__corner--tl { left: auto; right: 0; border-left-width: 0; border-right-width: 1px; }
+html[dir='rtl'] .stack-stage__corner--br { right: auto; left: 0; border-right-width: 0; border-left-width: 1px; }
+html[dir='rtl'] .stack-row__tag { text-align: left; }
+html[dir='rtl'] .stack-row__inner { padding: 0 48px 22px 0; }
+html[lang='ar'] .stack-row__inner p { font-size: 14px; line-height: 1.9; }
+html[lang='ar'] .stack-row__tag { font-size: 10px; }
+html[lang='ar'] .stack-row__no { font-size: 11px; }
+html[lang='ar'] .stack-row__name { font-size: clamp(1.1rem, 1.75vw, 1.55rem); }
+html[lang='ar'] .stack-row__inner { padding-bottom: 24px; }
+html[lang='ar'] .stack-pill { font-size: 10px; padding: 8px 12px; }
+html[lang='ar'] .stack-stage__label { font-size: 9.5px; }
+html[lang='ar'] .stack-plate__sub { font-size: 10px; }
+html[lang='ar'] .stack-plate__base { font-size: 9px; }
+html[lang='ar'] .stack-plate__name { font-size: 30px; }
+html[lang='ar'] .stack__caption { font-size: 9.5px; }
+html[lang='ar'] .stack__reset { font-size: 9.5px; }
+
+/* ---------- Arabic display headings ---------- */
+html[lang='ar'] .display-h2 { font-size: clamp(2.15rem, 4.3vw, 4.4rem); line-height: 1.34; max-width: 17ch; }
+html[lang='ar'] .display-h2 em { line-height: 1.18; font-size: 1.02em; }
+html[lang='ar'] .section-lede { font-size: clamp(14.5px, 1.08vw, 16px); line-height: 1.95; }
+html[lang='ar'] .paper__title { font-size: clamp(2.3rem, 5.1vw, 5.5rem); line-height: 1.3; }
+html[lang='ar'] .paper__title em { line-height: 1.14; font-size: 1em; }
+html[lang='ar'] .contact__title { font-size: clamp(2.5rem, 5.8vw, 6.4rem); line-height: 1.28; }
+html[lang='ar'] .contact__title em { line-height: 1.16; font-size: 1.02em; }
+html[lang='ar'] .paper__headside > p { font-size: 15px; line-height: 1.9; }
+
+/* ---------- RTL: paper / archive / about ---------- */
+html[dir='rtl'] .archive-row::before { left: auto; right: 0; }
+html[dir='rtl'] .archive-row:hover .archive-row__link, html[dir='rtl'] .archive-row.is-hot .archive-row__link { padding-left: 8px; padding-right: 16px; }
+html[dir='rtl'] .archive-row__demo { margin: 0 48px 16px 0; }
+html[dir='rtl'] .aprev__bar { left: auto; right: 0; }
+html[dir='rtl'] .portrait__frame { box-shadow: -12px 12px 0 var(--paper-ink); }
+html[dir='rtl'] .portrait__tag { left: auto; right: 12px; }
+html[dir='rtl'] .portrait__corner--tl { left: auto; right: 10px; border-left-width: 0; border-right-width: 2px; }
+html[dir='rtl'] .portrait__corner--br { right: auto; left: 10px; border-right-width: 0; border-left-width: 2px; }
+html[dir='rtl'] .about__links a:hover { padding-left: 2px; padding-right: 8px; }
+html[dir='rtl'] .about__quote { border-left: 0; border-right: 2px solid var(--paper-rust); padding-left: 0; padding-right: 14px; }
+html[lang='ar'] .paper__topline { padding-bottom: 18px; }
+html[lang='ar'] .paper__folio { font-size: 10px; }
+html[lang='ar'] .eyebrow--paper { font-size: 11px; }
+html[lang='ar'] .paper__stats span { font-size: 9.5px; line-height: 1.6; }
+html[lang='ar'] .archive__filter { font-size: 10px; height: 38px; padding-inline: 14px; }
+html[lang='ar'] .archive-row__link { padding-top: 23px; padding-bottom: 23px; }
+html[lang='ar'] .archive-row__name { font-size: clamp(1.12rem, 1.7vw, 1.5rem); }
+html[lang='ar'] .archive-row__cat { font-size: 9px; padding: 4px 8px; }
+html[lang='ar'] .archive-row__desc { font-size: 14px; line-height: 1.85; color: #3f3e38; max-width: 64ch; }
+html[lang='ar'] .archive-row__demo { font-size: 10px; }
+html[lang='ar'] .aprev__body p { font-size: 13.5px; line-height: 1.8; }
+html[lang='ar'] .aprev__top { font-size: 9px; }
+html[lang='ar'] .aprev__foot { font-size: 9px; }
+html[lang='ar'] .archive__hint { font-size: 9px; }
+html[lang='ar'] .archive__foot { font-size: 10px; line-height: 1.9; }
+html[lang='ar'] .paper-link { font-size: 10.5px; }
+html[lang='ar'] .about__lead { font-family: 'Alexandria Variable', 'Alexandria', sans-serif !important; font-style: normal !important; font-weight: 500 !important; font-size: clamp(1.4rem, 2.15vw, 2rem); line-height: 1.72; letter-spacing: 0; }
+html[lang='ar'] .about__bio > p:not(:first-child) { font-size: 15px; line-height: 1.95; color: #35342f; }
+html[lang='ar'] .about__micro { font-size: 9.5px; line-height: 1.7; }
+html[lang='ar'] .now__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html[lang='ar'] .now__item { padding: 18px 18px; }
+html[lang='ar'] .now__label { font-size: 9px; }
+html[lang='ar'] .now__value { font-family: 'Archivo Variable', 'Alexandria Variable', sans-serif; font-size: 16.5px; font-weight: 700; line-height: 1.55; letter-spacing: 0; }
+html[lang='ar'] .now__sub { font-size: 12.5px; line-height: 1.8; }
+html[lang='ar'] .timeline li { grid-template-columns: 58px minmax(0, 1fr); padding: 13px 0; }
+html[lang='ar'] .timeline li strong { font-size: 14.5px; margin-bottom: 3px; }
+html[lang='ar'] .timeline li p { font-size: 13px; line-height: 1.85; }
+html[lang='ar'] .timeline__year { font-size: 10px; }
+html[lang='ar'] .interests__tags span { font-size: 10px; padding: 7px 11px; }
+html[lang='ar'] .about__note { font-size: 13px; line-height: 1.9; }
+html[lang='ar'] .about__quote p { font-size: 24px; line-height: 1.65; }
+html[lang='ar'] .about__quote span { font-size: 9.5px; }
+html[lang='ar'] .portrait figcaption { font-size: 13px; line-height: 1.85; }
+html[lang='ar'] .portrait figcaption span { font-family: 'Aref Ruqaa', serif; font-style: normal; font-weight: 700; font-size: 19px; }
+html[lang='ar'] .about__links a { font-size: 13.5px; }
+html[lang='ar'] .paper__stats strong { font-size: 25px; }
+
+/* ---------- RTL: contact / footer ---------- */
+html[dir='rtl'] .contact__glow { right: auto; left: -10%; }
+html[dir='rtl'] .contact__rings { right: auto; left: -12vw; }
+html[dir='rtl'] .contact-card { border-right: 0; border-left: 1px solid var(--line); }
+html[dir='rtl'] .contact-card:last-child { border-left: 0; }
+html[dir='rtl'] .contact-card::before { left: auto; right: 0; transform-origin: right; }
+html[dir='rtl'] .contact-card__arrow { right: auto; left: 15px; }
+html[dir='rtl'] .scroll-progress { right: auto; left: 9px; }
+html[lang='ar'] .contact__status { font-size: 10px; line-height: 1.7; }
+html[lang='ar'] .contact__lede { font-size: 15.5px; line-height: 1.95; }
+html[lang='ar'] .contact__actions .btn { font-size: 11px; }
+html[lang='ar'] .contact-card__handle { font-size: 9px; letter-spacing: 0.02em; }
+html[lang='ar'] .footer__mid span, html[lang='ar'] .footer__left div span, html[lang='ar'] .footer__time { font-size: 9px; line-height: 1.8; }
+html[lang='ar'] .footer__top { font-size: 9.5px; }
+html[lang='ar'] .contact-card__label { font-size: clamp(1rem, 1.4vw, 1.28rem); }
+
+/* ---------- Arabic labels / utility bumps ---------- */
+html[lang='ar'] .eyebrow { font-size: 11.5px; font-weight: 500; }
+html[lang='ar'] .btn { font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; }
+html[lang='ar'] .nav__shell { font-size: 10px; }
+html[lang='ar'] .nav__links a { font-size: 11px; }
+html[lang='ar'] .nav__time { font-size: 9.5px; }
+html[lang='ar'] .mmenu__no { font-size: 10px; }
+html[lang='ar'] .mmenu__label, html[lang='ar'] .mmenu__time { font-size: 10px; }
+html[lang='ar'] .mmenu__socials a { font-size: 10px; }
+html[lang='ar'] .ticker__item { font-size: 10.5px; }
+html[lang='ar'] .text-link { font-size: 11px; }
+html[lang='ar'] .contact__status { font-size: 10px; }
+
+/* ---------- reduced RTL adjustments for small screens ---------- */
+@media (max-width: 1060px) {
+  html[dir='rtl'] .contact-card:nth-child(3) { border-left: 0; }
+  html[dir='rtl'] .contact-card:nth-child(1), html[dir='rtl'] .contact-card:nth-child(2), html[dir='rtl'] .contact-card:nth-child(4) { border-left: 1px solid var(--line); }
+}
+@media (max-width: 880px) {
+  html[dir='rtl'] .hero__stat { border-right: 0; padding-right: 0; }
+  html[dir='rtl'] .hero__stat:nth-child(n + 3) { border-top: 1px solid var(--line); padding-top: 11px; }
+  html[dir='rtl'] .contact-card { border-left: 0; border-right: 0; }
+  html[dir='rtl'] .contact-card:nth-child(odd) { border-left: 1px solid var(--line); }
+  html[dir='rtl'] .contact-card:last-child { border-left: 0; }
+  html[dir='rtl'] .stack-row__inner { padding: 0 0 22px 0; }
+  html[lang='ar'] .display-h2 { font-size: clamp(2.05rem, 9.6vw, 3.4rem); line-height: 1.36; }
+  html[lang='ar'] .paper__title { font-size: clamp(2.15rem, 10.2vw, 3.7rem); line-height: 1.32; }
+  html[lang='ar'] .hero__title { line-height: 0.8; }
+  html[lang='ar'] .hero__line--serif { margin-top: 0.1rem; padding-bottom: 0.15rem; }
+  html[lang='ar'] .hero__line--serif .serif { font-size: clamp(2.15rem, 10.2vw, 3.7rem); line-height: 1.45; }
+  html[lang='ar'] .hero__lede { font-size: 13.5px; line-height: 1.9; max-width: min(100%, 44ch); }
+  html[lang='ar'] .contact__title { font-size: clamp(2.2rem, 10.6vw, 3.8rem); line-height: 1.3; }
+  html[lang='ar'] .now__grid { grid-template-columns: 1fr; }
+  html[lang='ar'] .about__lead { font-size: 1.35rem; line-height: 1.7; }
+  html[dir='rtl'] .arch-row__idx { text-align: right; }
+  html[lang='ar'] .nav__shell { width: 38px; padding: 0; justify-content: center; }
+}
+@media (max-width: 520px) {
+  html[lang='ar'] .nav__name { font-size: 11.5px; }
+  html[dir='rtl'] .hero__delid-wrap { margin-top: 10px; }
+  html[lang='ar'] .hero__delid { font-size: 9.5px; }
+  html[lang='ar'] .archive-row__name { font-size: 1.08rem; }
+  html[lang='ar'] .archive-row__desc { font-size: 13px; line-height: 1.8; }
+  html[lang='ar'] .contact-card__label { font-size: 1.02rem; }
+  html[lang='ar'] .now__item { padding: 15px 14px; }
+  html[lang='ar'] .about__quote p { font-size: 21px; }
+  html[lang='ar'] .timeline li { grid-template-columns: 52px minmax(0, 1fr); }
+}

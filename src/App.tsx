@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Lenis from 'lenis';
 import { site } from './data/site';
-import { heroStats } from './data/projects';
+import { useI18n } from './i18n';
 import { createCoreScene } from './three/CoreScene';
 import type { CoreSceneHandle } from './three/CoreScene';
 import { Icon, MobileMenu, Nav, Preloader, Terminal, Ticker, useClock } from './components/Chrome';
@@ -24,6 +24,7 @@ export default function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const coreRef = useRef<CoreSceneHandle | null>(null);
   const time = useClock();
+  const { ui, content } = useI18n();
   const reducedRef = useRef(false);
 
   const scrollToY = useCallback((y: number, opts?: { immediate?: boolean }) => {
@@ -184,6 +185,17 @@ export default function App() {
     }, 180);
   }, []);
 
+  // The terminal locks scroll while open; wait for the close effect to release Lenis
+  // before smooth-scrolling to the requested section.
+  const onNavigate = useCallback((hash: string) => {
+    setTerminalOpen(false);
+    window.setTimeout(() => {
+      const el = hash === '#top' ? null : document.querySelector<HTMLElement>(hash);
+      const y = hash === '#top' ? 0 : Math.max(0, (el?.getBoundingClientRect().top ?? 0) + window.scrollY - 14);
+      (window as Win).__scrollToY?.(y);
+    }, 260);
+  }, []);
+
   const toggleLid = () => {
     const next = coreRef.current?.toggleLid() ?? !lidOpen;
     setLidOpen(next);
@@ -191,7 +203,7 @@ export default function App() {
 
   return (
     <div className={'site' + (booted ? ' is-booted' : '')}>
-      <a className="skip-link" href="#work">Skip to selected work</a>
+      <a className="skip-link" href="#work">{ui.a11y.skipWork}</a>
       <Preloader onDone={() => setBooted(true)} />
       <div className="grain" aria-hidden="true" />
       <div className="cursor-dot" aria-hidden="true" />
@@ -209,20 +221,20 @@ export default function App() {
           <div className="hero__vignette" aria-hidden="true" />
           <div className="hero__inner container">
             <div className="hero__copy">
-              <p className="eyebrow hero__eyebrow">{site.name} — {site.role} · KSA</p>
-              <h1 id="hero-title" className="hero__title" aria-label={'Bare Metal intelligence — ' + site.name}>
-                <span className="hero__line"><span>Bare</span></span>
-                <span className="hero__line"><span>Metal</span></span>
-                <span className="hero__line hero__line--serif"><span className="serif">intelligence</span></span>
+              <p className="eyebrow hero__eyebrow">{site.name} — {ui.hero.eyebrowRole}</p>
+              <h1 id="hero-title" className="hero__title" aria-label={'Bare Metal ' + ui.brand.accent + ' — ' + site.name}>
+                <span className="hero__line"><span className="brand-latin">{ui.hero.brand[0]}</span></span>
+                <span className="hero__line"><span className="brand-latin">{ui.hero.brand[1]}</span></span>
+                <span className="hero__line hero__line--serif"><span className="serif">{ui.hero.accent}</span></span>
               </h1>
-              <p className="hero__lede">I&apos;m {site.shortName} — a computer engineering master&apos;s student at Umm Al-Qura University. For four years I worked on command-and-control systems as an electronics engineer; now I build AI from the silicon up: hand-assembled inference engines, on-device NPU runtimes, post-quantum crypto and machine-checked proofs.</p>
+              <p className="hero__lede">{ui.hero.lede}</p>
               <div className="hero__actions">
-                <a href="#work" className="btn btn--primary"><span>Explore the work</span><span className="btn__arrow btn__arrow--down"><Icon name="down" size={15} /></span></a>
-                <button className="btn btn--ghost" onClick={() => setTerminalOpen(true)}><Icon name="terminal" size={15} /><span>Open the shell</span></button>
+                <a href="#work" className="btn btn--primary"><span>{ui.hero.ctaWork}</span><span className="btn__arrow btn__arrow--down"><Icon name="down" size={15} /></span></a>
+                <button className="btn btn--ghost" onClick={() => setTerminalOpen(true)}><Icon name="terminal" size={15} /><span>{ui.hero.ctaShell}</span></button>
               </div>
             </div>
-            <aside className="hero__hud" aria-label="The core specimen">
-              <div className="hero__fig"><span>FIG. 01</span><i />THE CORE</div>
+            <aside className="hero__hud" aria-label={ui.hero.hudAria}>
+              <div className="hero__fig"><span>{ui.hero.fig}</span><i />{ui.hero.figCore}</div>
               <div className="hero__spec">
                 <span>MN—26 / SILICON</span>
                 <span>55.48B PARAMS</span>
@@ -233,8 +245,8 @@ export default function App() {
                 <span className="hero__delid-line" aria-hidden="true" />
                 <button className="hero__delid" onClick={toggleLid} aria-pressed={!lidOpen}>
                   <span className="hero__delid-dot" aria-hidden="true" />
-                  <span>{lidOpen ? 'Seal the core' : 'Delid the core'}</span>
-                  <span className="hero__delid-key">or click the chip</span>
+                  <span>{lidOpen ? ui.hero.seal : ui.hero.delid}</span>
+                  <span className="hero__delid-key">{ui.hero.clickChip}</span>
                 </button>
               </div>
               <div className="hero__badge" aria-hidden="true">
@@ -244,14 +256,14 @@ export default function App() {
             </aside>
           </div>
           <div className="hero__stats container">
-            {heroStats.map((s, i) => (
+            {content.heroStats.map((s, i) => (
               <div className="hero__stat" key={s.label}>
-                <span className="hero__stat-value">{s.value}<small>+</small></span>
+                <bdi className="hero__stat-value">{s.value}<small>+</small></bdi>
                 <span className="hero__stat-label">{s.label}</span>
                 <span className="hero__stat-no">0{i + 1}</span>
               </div>
             ))}
-            <div className="hero__scroll"><span>SCROLL TO DESCEND</span><i /></div>
+            <div className="hero__scroll"><span>{ui.hero.scroll}</span><i /></div>
           </div>
         </section>
 
@@ -262,7 +274,7 @@ export default function App() {
         <Finale />
       </main>
 
-      <Terminal open={terminalOpen} onClose={() => setTerminalOpen(false)} onNavigate={(hash) => { setTerminalOpen(false); (window as Win).__scrollToY?.(hash === '#top' ? 0 : Math.max(0, (document.querySelector(hash)?.getBoundingClientRect().top ?? 0) + window.scrollY - 14)); }} onProject={onProject} />
+      <Terminal open={terminalOpen} onClose={() => setTerminalOpen(false)} onNavigate={onNavigate} onProject={onProject} />
     </div>
   );
 }

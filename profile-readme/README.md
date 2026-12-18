@@ -17,6 +17,8 @@ Before returning to full-time study, I spent four years as an electronics engine
 [![X](https://img.shields.io/badge/X-@MidhatNashar-f4c77b?style=for-the-badge&labelColor=05080b&logo=x)](https://x.com/MidhatNashar)
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-midhatn-7fe9ff?style=for-the-badge&labelColor=05080b&logo=linkedin)](https://www.linkedin.com/in/midhatnashar/)
 
+**Available in English & العربية** — the portfolio detects your device language, or open it directly in [العربية](https://midhatn.github.io/?lang=ar).
+
 </div>
 
 ---

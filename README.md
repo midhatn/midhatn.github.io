@@ -4,12 +4,13 @@
 
 ### Intelligence, from the silicon up.
 
-The 3D portfolio of **Midhat Nashar** — four interactive worlds, six deep-dive project exhibits, and an editorial archive, all built from scratch.
+The 3D portfolio of **Midhat Nashar** — four interactive worlds, six deep-dive project exhibits, and an editorial archive, all built from scratch. Available in **English** and **العربية** — it detects your device language and mirrors the whole experience for RTL.
 
 [![Live site](https://img.shields.io/badge/LIVE-midhatn.github.io-7fe9ff?style=for-the-badge&labelColor=05080b)](https://midhatn.github.io)
 [![Three.js](https://img.shields.io/badge/Three.js-r187-f4c77b?style=for-the-badge&labelColor=05080b)](https://threejs.org/)
 [![React](https://img.shields.io/badge/React-19-7fe9ff?style=for-the-badge&labelColor=05080b)](https://react.dev/)
 [![License](https://img.shields.io/badge/License-MIT-f4c77b?style=for-the-badge&labelColor=05080b)](LICENSE)
+[![Bilingual](https://img.shields.io/badge/Bilingual-EN%20%2F%20العربية-f4c77b?style=for-the-badge&labelColor=05080b)](#languages--routing)
 
 **[Explore the live site →](https://midhatn.github.io)** &nbsp;·&nbsp; [GitHub](https://github.com/midhatn) &nbsp;·&nbsp; [X](https://x.com/MidhatNashar) &nbsp;·&nbsp; [LinkedIn](https://www.linkedin.com/in/midhatnashar/)
 
@@ -30,6 +31,7 @@ A hand-built, no-template 3D portfolio for **Midhat Nashar** — computer engine
 - **Signal.** Contact finale with every social link. No public email — LinkedIn and X DMs are the routes.
 - **Bare-metal shell.** Press `⌘K` / `Ctrl+K` or click **Shell** (also `~`) for a working terminal: `whoami`, `ls`, `open harmony`, `goto contact`, `stack`, `now`, `contact`, `sudo`, `date`, `clear`, `exit`, with command history and quick chips.
 - **Craft details.** Custom cursor, film grain, preloader, Lenis smooth scroll, scroll progress, live Riyadh clock, scroll reveals, responsive down to 390px, `prefers-reduced-motion` support, WebGL fallbacks, semantic landmarks/ARIA, keyboard-operable tabs/terminal/menu.
+- **Bilingual, device-aware (EN / العربية).** The first visit serves Arabic to Arabic-language devices (`navigator.languages`, e.g. `ar-SA`, `ar-EG`) and English otherwise; a globe pill in the header — and a language row in the mobile menu — switches instantly without a reload. Arabic runs the full experience right-to-left: mirrored layouts, an RTL-mirrored WebGL exhibit camera, translated terminal/editorial/project copy, and a self-hosted calligraphic pairing of **Alexandria Variable** + **Aref Ruqaa**.
 
 ## Screenshots
 
@@ -45,6 +47,22 @@ A hand-built, no-template 3D portfolio for **Midhat Nashar** — computer engine
 <img src="docs/screenshots/mobile-hero.png" alt="Mobile hero" width="32%" />
 <img src="docs/screenshots/mobile-work.png" alt="Mobile project exhibit" width="32%" />
 <img src="docs/screenshots/mobile-about.png" alt="Mobile about" width="32%" />
+</div>
+
+### Arabic edition — العربية (RTL)
+
+| Hero | Stack |
+| --- | --- |
+| ![Arabic hero — BARE METAL, ذكاءٌ من السيليكون](docs/screenshots/ar-hero.png) | ![Arabic exploded stack](docs/screenshots/ar-stack.png) |
+| **Selected work — Harmony** | **Selected work — Quantum Metal Palace** |
+| ![Harmony in Arabic](docs/screenshots/ar-work-harmony.png) | ![Quantum Metal Palace in Arabic](docs/screenshots/ar-work-quantum.png) |
+| **Selected work — Erdős #415** | **Archive** |
+| ![Erdős #415 in Arabic](docs/screenshots/ar-work-erdos.png) | ![Arabic archive](docs/screenshots/ar-archive.png) |
+
+<div align="center">
+<img src="docs/screenshots/mobile-ar-hero.png" alt="Arabic mobile hero" width="32%" />
+<img src="docs/screenshots/mobile-ar-menu.png" alt="Arabic mobile menu with language switcher" width="32%" />
+<img src="docs/screenshots/mobile-ar-work-0.png" alt="Arabic mobile project exhibit" width="32%" />
 </div>
 
 ### The six specimens
@@ -65,7 +83,8 @@ A hand-built, no-template 3D portfolio for **Midhat Nashar** — computer engine
 | 3D | Three.js r187, procedural geometry + canvas textures, custom GLSL grade pass, `UnrealBloomPass` |
 | Motion | Lenis smooth scroll, IntersectionObserver reveals, CSS/WAAPI transitions, rAF-driven scroll choreography |
 | Styling | Hand-written CSS Modules + design tokens; no UI kit, no Tailwind, no page builder |
-| Fonts | Archivo Variable (expanded display), Instrument Serif (italic accents), JetBrains Mono (labels) — self-hosted via Fontsource |
+| Fonts | Archivo Variable (expanded display), Instrument Serif (italic accents), JetBrains Mono (labels) — plus **Alexandria Variable** + **Aref Ruqaa** for Arabic — all self-hosted via Fontsource |
+| i18n | Hand-rolled React context + typed dictionaries (no runtime i18n dependency); RTL mirroring in CSS + WorkScene camera; `?lang=` → `localStorage` → device language |
 | Assets | All artwork is procedural or original; illustrated portrait from the owner's public profile. No stock photos, no third-party templates. |
 
 ## Run it locally
@@ -78,6 +97,15 @@ npm run dev        # http://localhost:5173
 npm run build      # typecheck + production build → dist/
 npm run preview    # preview the production build
 ```
+
+## Languages & routing
+
+- **Languages:** English (`en`, default/fallback) and Arabic (`ar`, right-to-left).
+- **First visit:** `?lang=` query → saved choice in `localStorage['baremetal.lang']` → device preference (`navigator.languages` / `navigator.language`; any `ar*` → Arabic) → English. The locale is applied to `<html lang dir>`, `<title>` and meta before React renders, so there is no flash of the wrong direction.
+- **Switching:** use the globe pill in the header or the language row in the mobile menu. The choice updates `<html lang dir>`, title/description/OG/Twitter meta, `localStorage` and the `?lang=` query instantly — no reload. Switching while a Work specimen is open mirrors the 3D camera and the copy live.
+- **Shareable links:** [`https://midhatn.github.io/?lang=ar`](https://midhatn.github.io/?lang=ar) opens the Arabic edition; deep links keep the language, e.g. `/?lang=ar#project-erdos`.
+- **Arabic typography:** **Alexandria Variable** for display/body (geometric, pairs with Archivo Expanded) and **Aref Ruqaa** for the gold calligraphic accents (the counterpoint to Instrument Serif italic); Latin project names keep Archivo and JetBrains Mono handles numerals/HUD labels. Arabic runs with zero tracking and taller line-heights; Latin units, ranges and technical tokens (`7.46 Msps`, `2.06 MiB`, `10 TOPS`, `FIPS 202 (SHA-3/SHAKE)`, `2021–2022`) are directionally isolated so they read correctly inside RTL prose.
+- **Adding a language:** copy `src/i18n/ui.en.ts` → `ui.xx.ts` (typed as `Dict`), register it in `LOCALES` / `DICTS` / `normalizeLocale` in `src/i18n/index.tsx`, add content overrides in `src/i18n/content.ts` (+ `content.xx.ts`), and add `[dir='rtl']` / `[lang='xx']` rules in `src/styles/intl.css` / `Work.module.css` if needed.
 
 ## Publish to GitHub Pages
 
@@ -116,11 +144,14 @@ This portfolio is deliberately careful with claims. All metrics are quoted from 
 
 | What | Where |
 | --- | --- |
-| Name, role, location, social links, metadata | `src/data/site.ts` + `index.html` |
-| Featured six projects (copy, metrics, links, accents) | `src/data/projects.ts` |
-| Stack layers | `stackLayers` in `src/data/projects.ts` |
-| Archive entries & filters | `src/data/archive.ts` |
-| About bio, Now cards, timeline, interests | `src/components/Editorial.tsx` |
+| Name, role, location, social links, metadata | `src/data/site.ts` + `index.html` (+ `meta` in `src/i18n/ui.*.ts`) |
+| UI strings — nav, hero, stack, work, archive, about, contact, terminal, switcher | `src/i18n/ui.en.ts` (source of truth, type `Dict`) + `src/i18n/ui.ar.ts` |
+| Featured six projects (copy, metrics, links, accents) | base `src/data/projects.ts`; Arabic copy in `src/i18n/content.ar.ts` |
+| Stack layers | `stackLayers` in `src/data/projects.ts`; Arabic in `src/i18n/content.ar.ts` |
+| Archive entries & filters | `src/data/archive.ts`; Arabic descriptions in `src/i18n/content.ar.ts` |
+| About bio, Now cards, timeline, interests | `about` in `src/i18n/ui.en.ts` / `ui.ar.ts`, rendered by `src/components/Editorial.tsx` |
+| Language detection, provider, query/localStorage, meta switching | `src/i18n/index.tsx`; content merge in `src/i18n/content.ts` |
+| Arabic/RTL styles + Work RTL camera | `src/styles/intl.css`; RTL block at the end of `src/components/Work.module.css`; `refreshDirection()` in `src/three/WorkScene.ts` |
 | Hero WebGL chip | `src/three/CoreScene.ts` |
 | Six project exhibits | `src/three/exhibits/*.ts`, composed by `src/three/WorkScene.ts` |
 | Work scroll stage panels | `src/components/Work.tsx` + `Work.module.css` |

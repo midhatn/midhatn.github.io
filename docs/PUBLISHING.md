@@ -71,15 +71,23 @@ If you ever need to recreate it: create a public repo named exactly **`midhatn/m
 - [ ] Confirm the site URL in `src/data/site.ts` / `index.html` matches your final GitHub Pages URL.
 - [ ] Skim the metrics and caveats in `docs/RESEARCH.md`; edit project copy in `src/data/projects.ts` if anything has changed since December 2026.
 - [ ] `npm run build` passes; open `dist/` locally with `npm run preview`.
+- [x] Bilingual QA (18 Dec 2026): device detection (`ar*` → Arabic, others → English), header + mobile-menu switcher, `localStorage`/`?lang=` persistence, live RTL switch on an open Work panel, `?lang=ar#project-…` deep links, Arabic terminal/archive filters, desktop 1440×900 + mobile 390×844 — zero overflow and zero console errors; English regression pass.
 - [ ] Optional: update `docs/screenshots/*` with fresh captures after edits.
+
+## Arabic edition & sharing
+
+- Arabic opens automatically on Arabic-language devices; anyone can switch via the globe pill in the header or the language row in the mobile menu, or share the direct link **https://midhatn.github.io/?lang=ar**.
+- Deep links keep the language: `https://midhatn.github.io/?lang=ar#project-erdos` (valid specimen ids: `harmony`, `voltasm`, `phoenix`, `quantum`, `erdos`, `paths`).
+- The choice persists in `localStorage['baremetal.lang']`; `?lang=en` / `?lang=ar` overrides it for that link. `index.html` carries `hreflang` alternates and `public/sitemap.xml` lists both editions.
+- Arabic fonts (Alexandria Variable + Aref Ruqaa) are self-hosted through Fontsource — no external font requests, so GitHub Pages needs no extra configuration.
 
 ## Repo layout
 
 ```
-src/                 app, sections, data, three scenes, styles
+src/                 app, sections, data, three scenes, styles, i18n/ (ui.en/ui.ar + content.ar + provider)
 public/              favicon, OG image, apple icon, robots, sitemap, .nojekyll
 profile-readme/      ready-to-copy profile README + banner
-docs/                RESEARCH.md, PUBLISHING.md, screenshots/
+docs/                RESEARCH.md, PUBLISHING.md, screenshots/ (English + Arabic sets)
 scripts/             publish.sh, og.mjs, generate-assets.mjs
 .github/workflows/   deploy.yml
 ```
