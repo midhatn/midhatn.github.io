@@ -41,7 +41,7 @@ html[data-quality='low'] .contact-card:hover { background: transparent; }
   .hero__stats { padding-top: 10px; padding-bottom: 10px; }
   html[lang='ar'] .hero__title { font-size: clamp(4rem, 9.6vw, 10rem); }
   html[lang='ar'] .hero__line--serif .serif { font-size: clamp(2.4rem, 5.2vw, 5.4rem); }
-  html[lang='ar'] .hero__lede { max-width: 560px; font-size: 14px; }
+  html[lang='ar'] .hero__lede { max-width: 640px; font-size: 14px; }
 }
 
 /* ---------- medium-height laptops (e.g. 1366×1024): trim ~25 px so stats fit the first screen ---------- */

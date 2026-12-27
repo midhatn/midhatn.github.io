@@ -426,12 +426,12 @@ export function Terminal({ open, onClose, onNavigate, onProject }: { open: boole
           {lines.map((l, i) => (
             l.kind === 'cmd'
               ? <div className="term-line term-line--cmd" key={i}><span className="term-prompt">visitor@baremetal</span><span className="term-colon">:</span><span className="term-path">~</span><span className="term-dollar">$</span><span>{l.text}</span></div>
-              : <div className={'term-line term-line--' + l.kind} key={i} dir={locale === 'ar' ? 'auto' : undefined}>{l.text}</div>
+              : <div className={'term-line term-line--' + l.kind} key={i} dir={locale === 'ar' && /[\u0600-\u06FF]/.test(l.text) ? 'rtl' : undefined}>{l.text}</div>
           ))}
         </div>
         <form className="terminal__form" onSubmit={(e) => { e.preventDefault(); run(input); }}>
           <span className="terminal__prompt" aria-hidden="true">visitor@baremetal:~$</span>
-          <input ref={inputRef} value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={onKeyDown} className="terminal__input" aria-label={t.inputAria} autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder={t.placeholder} />
+          <input ref={inputRef} value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={onKeyDown} className="terminal__input" dir={locale === 'ar' && input === '' ? 'rtl' : 'ltr'} aria-label={t.inputAria} autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder={t.placeholder} />
           <button type="submit" className="terminal__send">{t.run} <Icon name="arrow" size={13} /></button>
         </form>
         <div className="terminal__chips">
